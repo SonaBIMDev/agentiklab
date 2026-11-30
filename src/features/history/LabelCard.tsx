@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import { useWidth } from '../../components/useWidth';
-import { labelContent, labelLayout } from '../../domain/label';
+import { labelContent, labelLayout, paginate, pdfNaming } from '../../domain/label';
 import type { DevelopmentSession, FilmRun, StepRun } from '../../domain/types';
 import { LabelView, MM_TO_PX } from '../labels/LabelView';
+import { ShareLabels } from '../labels/ShareLabels';
 
 interface Props {
   film: FilmRun;
@@ -29,10 +30,13 @@ export function LabelCard({ film, session, develop, widthMm, heightMm }: Props) 
       </div>
       {preview.truncated && <p className="notice warn">Description abrégée sur l'étiquette ; elle reste entière ici.</p>}
       {session.status !== 'inProgress' && (
-        <div className="row">
-          <Link className="btn primary" to={to}>Imprimer l'étiquette</Link>
-          <Link className="btn" to={`${to}&copies=${layout.perPage}`}>Planche A4 de {layout.perPage}</Link>
-        </div>
+        <>
+          <ShareLabels pages={paginate([preview], layout.perPage)} layout={layout} {...pdfNaming([film.archiveCode])} />
+          <div className="row">
+            <Link className="btn" to={to}>Imprimer depuis cet appareil</Link>
+            <Link className="btn" to={`${to}&copies=${layout.perPage}`}>Planche A4 de {layout.perPage}</Link>
+          </div>
+        </>
       )}
       <details>
         <summary>À recopier à la main (modèle Word)</summary>

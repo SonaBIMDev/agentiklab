@@ -8,6 +8,10 @@ export interface HistoryRow {
   evaluation?: DevelopmentEvaluation;
 }
 
+/** Tri de la plus récente à la plus ancienne date de développement. */
+export const byDevelopment = (a: DevelopmentSession, b: DevelopmentSession) =>
+  (b.developedAt ?? b.createdAt).localeCompare(a.developedAt ?? a.createdAt) || b.createdAt.localeCompare(a.createdAt);
+
 export type EvaluationStatus = 'toEvaluate' | 'evaluated' | 'none';
 
 export function evaluationStatus({ session, evaluation }: HistoryRow): EvaluationStatus {

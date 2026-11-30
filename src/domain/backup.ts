@@ -6,7 +6,8 @@ import type {
 } from './types';
 
 export const BACKUP_APP = 'argentiklab';
-export const SCHEMA_VERSION = 1;
+/** 2 : films saisis après coup (séances sans consignes). Les fichiers de version 1 restent lisibles. */
+export const SCHEMA_VERSION = 2;
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
 export type BackupScope = 'full' | 'reference';
@@ -114,14 +115,23 @@ const step = z.object({
 
 const session: z.ZodType<DevelopmentSession> = z.object({
   id, status: z.enum(['draft', 'inProgress', 'drying', 'completed', 'aborted']), createdAt: instant,
-  developedAt: instant.optional(), recipeSnapshot: recipe, equipmentSnapshot: equipment, baseSeconds: positive,
-  adjustmentPercent: num, expectedRender: z.enum(['softer', 'reference', 'contrastier']), targetSeconds: positive,
+  developedAt: instant.optional(),
+  manual: z.object({
+    developerId: id.optional(), developerName: text.optional(), dilutionParts: positive.optional(),
+  }).optional(),
+  recipeSnapshot: recipe.optional(), equipmentSnapshot: equipment.optional(), baseSeconds: positive.optional(),
+  adjustmentPercent: num.optional(), expectedRender: z.enum(['softer', 'reference', 'contrastier']).optional(),
+  targetSeconds: positive.optional(),
   steps: z.array(step).min(1), prewash: z.boolean(), measuredTempC: num.optional(), completedAt: instant.optional(),
   abortedAt: instant.optional(), abortReason: text.optional(),
   corrections: list(z.object({
     at: instant, field: z.enum(['developSec', 'tempC']), from: num.optional(), to: num, reason: text.min(1),
   })).optional(),
-});
+}).refine(
+  (s) => s.manual !== undefined || [s.recipeSnapshot, s.equipmentSnapshot, s.baseSeconds, s.adjustmentPercent,
+    s.expectedRender, s.targetSeconds].every((v) => v !== undefined),
+  'consignes de la séance incomplètes',
+);
 
 const filmRun: z.ZodType<FilmRun> = z.object({
   id, sessionId: id, archiveCode: z.string().min(1).max(60), filmSnapshot: film, format, ei: positive,
@@ -173,7 +183,7 @@ const history = {
   stepRuns: list(stepRun), evaluations: list(evaluation), archiveNamespaces: list(namespace),
 };
 
-const head = { app: z.literal(BACKUP_APP), schemaVersion: z.literal(SCHEMA_VERSION), exportedAt: instant };
+const head = { app: z.literal(BACKUP_APP), schemaVersion: z.number().int().min(1).max(SCHEMA_VERSION), exportedAt: instant };
 const fullFile = z.object({ ...head, scope: z.literal('full'), data: z.object({ ...reference, ...history }) });
 const referenceFile = z.object({ ...head, scope: z.literal('reference'), data: z.object(reference) });
 

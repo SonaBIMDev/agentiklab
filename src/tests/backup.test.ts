@@ -86,7 +86,7 @@ describe('lecture d’une sauvegarde', () => {
     };
     refuse('{', /JSON lisible/);
     refuse({ app: 'autre' }, /pas une sauvegarde/);
-    refuse({ ...good, schemaVersion: 2 }, /plus récente/);
+    refuse({ ...good, schemaVersion: 3 }, /plus récente/);
     refuse({ ...good, data: { ...good.data, sessions: undefined } }, /sessions/);
     refuse({ ...good, data: { ...good.data, sessions: [] } }, /référence introuvable/);
     refuse({ ...good, data: { ...good.data, filmRuns: [...good.data.filmRuns, ...good.data.filmRuns] } }, /double/);

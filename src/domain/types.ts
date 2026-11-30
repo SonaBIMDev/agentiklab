@@ -137,17 +137,29 @@ export type SessionStatus = 'draft' | 'inProgress' | 'drying' | 'completed' | 'a
 export type StepStatus = 'ready' | 'running' | 'elapsed' | 'awaitingDrain' | 'done' | 'interrupted';
 export type ExpectedRender = 'softer' | 'reference' | 'contrastier';
 
+/** Développement réalisé hors de l'application : seules les informations déclarées sont conservées. */
+export interface ManualDevelopment {
+  /** Révélateur du catalogue ; absent pour un autre produit ou s'il n'est pas renseigné. */
+  developerId?: Id;
+  /** Nom saisi pour un produit hors catalogue. */
+  developerName?: string;
+  /** N d'une dilution 1+N */
+  dilutionParts?: number;
+}
+
 export interface DevelopmentSession {
   id: Id;
   status: SessionStatus;
   createdAt: string;
   developedAt?: string;
-  recipeSnapshot: Recipe;
-  equipmentSnapshot: EquipmentProfile;
-  baseSeconds: number;
-  adjustmentPercent: number;
-  expectedRender: ExpectedRender;
-  targetSeconds: number;
+  /** Présent pour un film saisi après coup. Les consignes ci-dessous sont alors absentes. */
+  manual?: ManualDevelopment;
+  recipeSnapshot?: Recipe;
+  equipmentSnapshot?: EquipmentProfile;
+  baseSeconds?: number;
+  adjustmentPercent?: number;
+  expectedRender?: ExpectedRender;
+  targetSeconds?: number;
   /** Instantané du déroulé : une séance garde ses consignes même si les réglages changent ensuite. */
   steps: ProcessStep[];
   prewash: boolean;
@@ -158,6 +170,14 @@ export interface DevelopmentSession {
   /** Corrections tracées : les valeurs enregistrées pendant la séance ne sont jamais réécrites. */
   corrections?: Correction[];
 }
+
+type GuidedFields =
+  'recipeSnapshot' | 'equipmentSnapshot' | 'baseSeconds' | 'adjustmentPercent' | 'expectedRender' | 'targetSeconds';
+
+/** Séance conduite avec l'application : consignes complètes. */
+export type GuidedSession = DevelopmentSession & Required<Pick<DevelopmentSession, GuidedFields>>;
+
+export const isGuided = (s: DevelopmentSession): s is GuidedSession => !s.manual && s.recipeSnapshot !== undefined;
 
 export interface Correction {
   at: string;

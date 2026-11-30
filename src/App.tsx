@@ -13,6 +13,7 @@ import { FilmDetail } from './features/history/FilmDetail';
 import { Films } from './features/films/Films';
 import { FilmSetup } from './features/films/FilmSetup';
 import { History } from './features/history/History';
+import { ManualEntry } from './features/history/ManualEntry';
 import { Home } from './features/home/Home';
 import { Labels } from './features/labels/Labels';
 import { Preparation } from './features/preparation/Preparation';
@@ -84,7 +85,9 @@ function Shell({ active }: { active: ReturnType<typeof useActiveSession> }) {
           <Route path="/chimie" element={<Chemistry />} />
           <Route path="/calculateur" element={<Calculator />} />
           <Route path="/historique" element={<History />} />
+          <Route path="/historique/saisie" element={<ManualEntry />} />
           <Route path="/historique/:filmRunId" element={<FilmDetail />} />
+          <Route path="/historique/:filmRunId/modifier" element={<ManualEntry />} />
           <Route path="/etiquettes" element={<Labels />} />
           <Route path="/parametres" element={<Settings />} />
           <Route path="*" element={<p>Page introuvable. <Link to="/">Retour à l'accueil</Link></p>} />

@@ -1,6 +1,6 @@
 /** Retour d'expérience différé (§9.2–9.3). Rien ici ne réécrit les paramètres enregistrés d'une séance. */
 import { developSeconds, temperatureC } from '../domain/measures';
-import type { Correction, DevelopmentEvaluation, FilmFormat } from '../domain/types';
+import { isGuided, type Correction, type DevelopmentEvaluation, type FilmFormat } from '../domain/types';
 import { db as defaultDb, type ArgentikDb } from '../infrastructure/db';
 
 export type EvaluationInput = Omit<DevelopmentEvaluation, 'id' | 'filmRunId' | 'updatedAt'>;
@@ -36,6 +36,7 @@ export async function correctMeasure(
   await db.transaction('rw', [db.sessions, db.stepRuns], async () => {
     const session = await db.sessions.get(sessionId);
     if (!session || session.status === 'inProgress') throw new Error('Correction possible après la séance.');
+    if (session.manual) throw new Error('Un film saisi après coup se modifie depuis sa saisie.');
     const develop = await db.stepRuns.where('sessionId').equals(sessionId).filter((r) => r.stepId === 'develop').first();
     if (field === 'developSec' && !develop) throw new Error('La révélation n’a pas eu lieu.');
     const from = field === 'developSec' ? developSeconds(session, develop) : temperatureC(session);
@@ -55,6 +56,7 @@ export async function createVariant(filmRunId: string, db: ArgentikDb = defaultD
     const film = await db.filmRuns.get(filmRunId);
     const session = film && (await db.sessions.get(film.sessionId));
     if (!film || !session) throw new Error('Film introuvable.');
+    if (!isGuided(session)) throw new Error('Un film saisi après coup ne définit pas de recette.');
     const base = session.recipeSnapshot;
     const identical = await db.recipes.filter((r) =>
       r.active && r.filmId === base.filmId && r.ei === film.ei && r.developerId === base.developerId

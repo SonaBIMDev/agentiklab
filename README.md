@@ -73,12 +73,26 @@ Règles : aucune donnée fabricant inventée ; une version publiée du schéma D
 - Deux films différents portant le même numéro interdisent la fusion : aucun numéro n'est jamais réattribué.
 - Un bidon venu d'un fichier reste « à confirmer » dans Chimie avant tout usage.
 - Une évaluation par film. Une correction de mesure s'ajoute à la séance sans effacer la valeur d'origine.
-- Format décrit dans `src/domain/backup.ts` (`schemaVersion: 1`).
+- Format décrit dans `src/domain/backup.ts` (`schemaVersion: 2` ; les fichiers de version 1 restent importables,
+  mais une application antérieure à la 0.4.0 refuse un fichier de version 2).
+
+## Historique
+
+- **Film déjà développé** : Historique › Saisir un film déjà développé. Pellicule et date suffisent ; rien n'est
+  déduit pour un champ vide. La saisie reste modifiable, sans changer de numéro. Elle ne crée pas de recette. Les
+  compteurs de bidons ne changent que pour les bidons cochés.
+- **Suppression** : en bas de la fiche du film, définitive et en deux temps. Le numéro n'est jamais réattribué. Par
+  défaut les bidons gardent le film dans leur compteur (reporté dans le solde initial). Importer une sauvegarde
+  antérieure fait revenir le film.
 
 ## Étiquettes
 
 90 × 60 mm par défaut, 8 par feuille A4, dimensions réglables sur l'écran Étiquettes. Imprimer à 100 %
 (« taille réelle »), sans ajustement à la page. Pas de QR code en V1 (facultatif).
+
+« Envoyer par mail (PDF) » prépare le PDF sur l'appareil et ouvre le partage du système : l'application n'envoie
+rien elle-même et ne choisit pas le destinataire. Sans partage de fichiers, télécharger le PDF et le joindre. Les
+caractères hors alphabet latin (emoji…) apparaissent « ? » dans le PDF.
 
 ## Limites connues
 
@@ -87,6 +101,7 @@ Règles : aucune donnée fabricant inventée ; une version publiée du schéma D
 - La page ne peut pas vérifier qu'un fichier téléchargé a bien été enregistré : le contrôler.
 - Impression non testée sur une imprimante réelle : mesurer une première feuille avant d'utiliser des planches
   autocollantes.
+- Partage du PDF non testé sur un téléphone réel.
 
 ## Avancement V1
 
@@ -99,5 +114,6 @@ Règles : aucune donnée fabricant inventée ; une version publiée du schéma D
 - [x] Impression des étiquettes, évaluation différée, variantes, correction tracée des mesures
 - [x] Apparence : palettes, taille du texte, police
 - [x] Export / import JSON (Zod), rapprochement des bidons importés
+- [x] Saisie d'un film déjà développé, suppression, étiquettes en PDF par mail
 - [ ] Saisie manuelle de recettes, ajout de films, profil de matériel, réinitialisation sécurisée
 - [ ] Tests E2E dans le dépôt (Playwright) et essais réels iOS / Android

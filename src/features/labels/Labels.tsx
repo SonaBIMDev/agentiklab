@@ -2,10 +2,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useWidth } from '../../components/useWidth';
-import { A4, LABEL_LIMITS, labelContent, labelLayout, paginate } from '../../domain/label';
+import { A4, LABEL_LIMITS, labelContent, labelLayout, paginate, pdfNaming } from '../../domain/label';
 import { withDefaults } from '../../domain/settings';
+import { byDevelopment } from '../../domain/history';
 import { db } from '../../infrastructure/db';
 import { LabelView, MM_TO_PX } from './LabelView';
+import { ShareLabels } from './ShareLabels';
 
 export function Labels() {
   const [params, setParams] = useSearchParams();
@@ -17,9 +19,11 @@ export function Labels() {
     return films
       .flatMap((film, i) => (sessions[i]
         ? [{ film, session: sessions[i], develop: develops.find((r) => r.sessionId === film.sessionId) }] : []))
-      .sort((a, b) => b.session.createdAt.localeCompare(a.session.createdAt));
+      .sort((a, b) => byDevelopment(a.session, b.session));
   });
   const [ref, width] = useWidth();
+  // Fixé à l'arrivée : la liste ne se referme pas dès le premier film coché.
+  const [pickerOpen] = useState(() => !params.get('ids'));
 
   const layout = labelLayout(settings.labelWidthMm, settings.labelHeightMm);
   const selected = (params.get('ids') ?? '').split(',').filter(Boolean);
@@ -42,7 +46,7 @@ export function Labels() {
         <p><Link to={selected.length === 1 ? `/historique/${selected[0]}` : '/historique'}>‹ Retour</Link></p>
         <h1>Étiquettes</h1>
         {data.length === 0 && <p className="muted">Aucun film archivé.</p>}
-        <details className="card" open={selected.length === 0}>
+        <details className="card" open={pickerOpen}>
           <summary>Films à imprimer ({chosen.length})</summary>
           {data.map(({ film }) => (
             <label key={film.id} className="check">
@@ -85,6 +89,8 @@ export function Labels() {
         <button type="button" className="btn primary huge" disabled={!pages.length} onClick={() => window.print()}>
           Imprimer
         </button>
+        <ShareLabels pages={pages.map((page) => page.map((cell) => cell?.content ?? null))} layout={layout}
+          {...pdfNaming(chosen.map((c) => c.content.code))} />
         <p className="muted">
           Format A4, échelle 100 % (« taille réelle »), sans ajustement à la page. Coller sur la pochette, jamais sur
           les négatifs.

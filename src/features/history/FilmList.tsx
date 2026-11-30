@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { evaluationStatus, type HistoryRow } from '../../domain/history';
 import { frDate } from '../chemistry/BatchPanel';
-import { SESSION_LABEL } from './status';
+import { sessionLabel } from './status';
 
 export function FilmList({ rows }: { rows: HistoryRow[] }) {
   return (
@@ -15,7 +15,7 @@ export function FilmList({ rows }: { rows: HistoryRow[] }) {
               <strong>{film.archiveCode}</strong>
               <span>{film.filmSnapshot.brand} {film.filmSnapshot.name} · {film.format} · EI {film.ei}</span>
               <span className="muted">
-                {frDate(session.developedAt ?? session.createdAt)} · {SESSION_LABEL[session.status]}
+                {frDate(session.developedAt ?? session.createdAt)} · {sessionLabel(session)}
                 {film.description ? ` · ${film.description}` : ''}
               </span>
               {status !== 'none' && (

@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router';
 import { createVariant, markTested } from '../../application/evaluation';
 import { useAction } from '../../components/useAction';
 import { formatDuration } from '../../domain/time';
-import type { DevelopmentSession, FilmRun } from '../../domain/types';
+import type { FilmRun, GuidedSession } from '../../domain/types';
 import { db } from '../../infrastructure/db';
 
 /** Repartir de ce développement pour un prochain film. */
-export function RecipeActions({ film, session }: { film: FilmRun; session: DevelopmentSession }) {
+export function RecipeActions({ film, session }: { film: FilmRun; session: GuidedSession }) {
   const recipe = useLiveQuery(async () => (await db.recipes.get(session.recipeSnapshot.id)) ?? null, [session.recipeSnapshot.id]);
   const navigate = useNavigate();
   const { run, error, busy } = useAction();

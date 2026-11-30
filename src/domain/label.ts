@@ -51,6 +51,13 @@ export function paginate<T>(items: T[], perPage: number, start = 1): (T | null)[
   return pages;
 }
 
+/** Nom (sans extension) et objet du PDF envoyé. */
+export function pdfNaming(codes: string[]): { name: string; subject: string } {
+  return codes.length === 1
+    ? { name: `argentiklab-etiquette-${codes[0]}`, subject: `Étiquette ${codes[0]}` }
+    : { name: `argentiklab-etiquettes-${codes.length}-films`, subject: `Étiquettes de ${codes.length} films` };
+}
+
 export const frCivil = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('/') : d);
 
 export function capturePeriod(film: FilmRun): string {

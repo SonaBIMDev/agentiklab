@@ -1,13 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { currentStep } from '../../application/session';
+import { isGuided } from '../../domain/types';
 import { db } from '../../infrastructure/db';
 
 /** Séance en cours : `undefined` pendant le chargement, `null` s'il n'y en a pas. */
 export function useActiveSession() {
   return useLiveQuery(async () => {
     const session = await db.sessions.where('status').equals('inProgress').first();
-    if (!session) return null;
+    if (!session || !isGuided(session)) return null;
     const runs = await db.stepRuns.where('sessionId').equals(session.id).toArray();
     const films = await db.filmRuns.where('sessionId').equals(session.id).toArray();
     const usages = await db.batchUsages.where('sessionId').equals(session.id).toArray();

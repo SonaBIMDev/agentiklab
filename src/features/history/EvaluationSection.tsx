@@ -3,7 +3,7 @@ import { saveEvaluation, type EvaluationInput } from '../../application/evaluati
 import { useAction } from '../../components/useAction';
 import { localDate } from '../../domain/batches';
 import { formatDuration } from '../../domain/time';
-import type { DevelopmentEvaluation, DevelopmentSession, FilmRun } from '../../domain/types';
+import { isGuided, type DevelopmentEvaluation, type DevelopmentSession, type FilmRun } from '../../domain/types';
 import { frDate } from '../chemistry/BatchPanel';
 import { CONTRAST, DENSITY, DETAIL, EXPECTED, GRAIN, observedLines } from './evaluationLabels';
 
@@ -17,7 +17,8 @@ interface Props {
 /** Attendu et observé côte à côte, puis saisie ou modification du résultat. */
 export function EvaluationSection({ film, session, evaluation, actual }: Props) {
   const [editing, setEditing] = useState(false);
-  const percent = session.adjustmentPercent;
+  const guided = isGuided(session) ? session : null;
+  const percent = guided?.adjustmentPercent ?? 0;
   return (
     <section className="card">
       <div className="recipe-head">
@@ -25,12 +26,14 @@ export function EvaluationSection({ film, session, evaluation, actual }: Props) 
         <span className={evaluation ? 'badge reusable' : 'badge'}>{evaluation ? 'Évalué' : 'À évaluer'}</span>
       </div>
       <div className="compare">
-        <div>
-          <h3>Attendu</h3>
-          <p><strong>{EXPECTED[session.expectedRender]}</strong></p>
-          <p>Cible {formatDuration(session.targetSeconds)} ({percent > 0 ? '+' : ''}{percent.toLocaleString('fr-FR')} %)</p>
-          <p>Réel {actual === undefined ? 'non renseigné' : formatDuration(actual)}</p>
-        </div>
+        {guided && (
+          <div>
+            <h3>Attendu</h3>
+            <p><strong>{EXPECTED[guided.expectedRender]}</strong></p>
+            <p>Cible {formatDuration(guided.targetSeconds)} ({percent > 0 ? '+' : ''}{percent.toLocaleString('fr-FR')} %)</p>
+            <p>Réel {actual === undefined ? 'non renseigné' : formatDuration(actual)}</p>
+          </div>
+        )}
         <div>
           <h3>Observé</h3>
           {evaluation ? (
