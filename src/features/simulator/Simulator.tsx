@@ -63,7 +63,7 @@ export function Simulator() {
         {developer.brand} {developer.name} 1+{recipe.dilutionParts} · {recipe.tempC} °C · référence {formatDuration(base)}
       </p>
       <p className="muted">{film.character}</p>
-      <SourceLine recipe={recipe} />
+      <SourceLine recipe={recipe} format={format} />
 
       <section className="card hero" aria-live="polite">
         <span className="bigtime">{formatDuration(target)}</span>

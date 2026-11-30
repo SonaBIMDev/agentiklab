@@ -76,7 +76,7 @@ export function FilmSetup() {
                 <span className="time">{formatDuration(r.durationSec)}</span>
               </div>
               {dev?.notes && <p className="muted">{dev.notes}</p>}
-              <SourceLine recipe={r} />
+              <SourceLine recipe={r} format={format} />
               <Link className="btn primary" to={`/recettes/${r.id}?format=${format}&qty=${qty}`}>Simuler le rendu</Link>
             </li>
           );

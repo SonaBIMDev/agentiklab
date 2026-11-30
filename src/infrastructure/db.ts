@@ -5,7 +5,7 @@ import type {
 } from '../domain/types';
 import { randomSegment } from '../domain/archive';
 import {
-  FOTONAL_NOTE, IDS, PAN200_COMMENT, PAN200_COMMENT_V1, SEED_CHEMICALS, SEED_EQUIPMENT, SEED_FILMS, SEED_RECIPES,
+  ATELIER_TESTS, FOTONAL_NOTE, IDS, PAN200_COMMENT, PAN200_COMMENT_V1, SEED_CHEMICALS, SEED_EQUIPMENT, SEED_FILMS, SEED_RECIPES,
 } from '../seed/catalog';
 
 export class ArgentikDb extends Dexie {
@@ -48,6 +48,13 @@ export class ArgentikDb extends Dexie {
         if (r.comment === PAN200_COMMENT_V1) r.comment = PAN200_COMMENT;
       });
     });
+    // Version 3 : mêmes index ; essais réalisés à l'atelier sur les recettes initiales.
+    this.version(3).stores({}).upgrade(async (tx) => {
+      await tx.table<Recipe>('recipes').toCollection().modify((r) => {
+        const tested = ATELIER_TESTS[r.id];
+        if (tested) r.testedFormats ??= tested;
+      });
+    });
   }
 }
 
@@ -76,7 +83,7 @@ export async function seedDatabase(target: ArgentikDb = db): Promise<void> {
         await target.equipment.put(SEED_EQUIPMENT);
       }
       if (!(await target.settings.get('app'))) await target.settings.add({ id: 'app', theme: 'system' });
-      if ((await target.archiveNamespaces.count()) === 0) {
+      if (!(await target.archiveNamespaces.get('default'))) {
         await target.archiveNamespaces.add({ id: 'default', prefix: 'AL', segment: randomSegment(), counter: 0 });
       }
     },

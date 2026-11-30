@@ -65,6 +65,8 @@ export interface Recipe {
   sourceType: SourceType;
   source?: SourceRef;
   validation: ValidationStatus;
+  /** Formats pour lesquels la recette a déjà été essayée à l'atelier. */
+  testedFormats?: FilmFormat[];
   comment?: string;
   parentRecipeId?: Id;
   active: boolean;
@@ -153,6 +155,17 @@ export interface DevelopmentSession {
   completedAt?: string;
   abortedAt?: string;
   abortReason?: string;
+  /** Corrections tracées : les valeurs enregistrées pendant la séance ne sont jamais réécrites. */
+  corrections?: Correction[];
+}
+
+export interface Correction {
+  at: string;
+  field: 'developSec' | 'tempC';
+  /** Valeur affichée avant la correction ; absente si elle n'était pas renseignée. */
+  from?: number;
+  to: number;
+  reason: string;
 }
 
 export type StepId =
@@ -245,6 +258,16 @@ export interface ArchiveNamespace {
 }
 
 export type ThemePreference = 'light' | 'dark' | 'system';
+export type PaletteId = 'amber' | 'blue' | 'sage' | 'teal' | 'plum' | 'mono';
+export type FontChoice = 'system' | 'sans' | 'serif' | 'mono';
+
+export interface Appearance {
+  theme: ThemePreference;
+  palette: PaletteId;
+  /** 0,85 à 1,5 */
+  fontScale: number;
+  fontFamily: FontChoice;
+}
 
 export interface Settings {
   id: 'app';
@@ -257,4 +280,11 @@ export interface Settings {
   keepAwake?: boolean;
   wettingSec?: number;
   prewashDefault?: boolean;
+  palette?: PaletteId;
+  fontScale?: number;
+  fontFamily?: FontChoice;
+  /** Dernière sauvegarde complète téléchargée sur cet appareil. */
+  lastBackupAt?: string;
+  labelWidthMm?: number;
+  labelHeightMm?: number;
 }

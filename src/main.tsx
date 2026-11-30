@@ -2,9 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
+import { installAppearance } from './infrastructure/appearance';
 import { seedDatabase } from './infrastructure/db';
 import './styles/app.css';
+import './styles/print.css';
 
+installAppearance();
 const root = createRoot(document.getElementById('root')!);
 
 seedDatabase()

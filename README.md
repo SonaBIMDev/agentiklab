@@ -33,15 +33,16 @@ Chaque push sur la branche de production déclenche un déploiement ; un test en
 - **iPhone / iPad (Safari)** : Partager › Sur l'écran d'accueil.
 - **Ordinateur (Chrome, Edge)** : icône d'installation dans la barre d'adresse.
 
-Les données restent dans le navigateur de chaque appareil (IndexedDB). Pas encore d'export : ne rien y stocker
-d'irremplaçable.
+Les données restent dans le navigateur de chaque appareil (IndexedDB), qui peut les effacer : faire régulièrement
+une sauvegarde complète (Paramètres › Sauvegarde) et la conserver hors de l'appareil.
 
 ## Organisation
 
 ```text
 src/
-  domain/          règles pures : dilutions, cuve, recettes, simulation, chrono, codes d'archive
-  infrastructure/  base IndexedDB (Dexie), données initiales
+  domain/          règles pures : dilutions, cuve, recettes, chrono, codes d'archive, étiquettes, sauvegarde, import
+  application/     cas d'usage : séances, bidons, évaluations, export / import
+  infrastructure/  base IndexedDB (Dexie), son, écran, téléchargement, apparence
   features/        écrans
   components/      composants partagés
   seed/            catalogue, recettes et sources
@@ -50,7 +51,7 @@ src/
 ```
 
 Règles : aucune donnée fabricant inventée ; une version publiée du schéma Dexie ne se modifie pas
-(ajouter `version(2)` avec sa migration) ; les données initiales n'écrasent jamais les modifications locales.
+(ajouter la version suivante avec sa migration) ; les données initiales n'écrasent jamais les modifications locales.
 
 ## Écarts et conventions
 
@@ -60,21 +61,43 @@ Règles : aucune donnée fabricant inventée ; une version publiée du schéma D
 - Un cycle ne démarre pas si un bidon manque, est épuisé, trop vieux (arrêt : 14 jours), plein de sa capacité
   (fixateur : 24 films par litre) ou si son volume est insuffisant. Une fois le film dans la cuve, rien n'est bloqué.
 
+- Recettes essayées à l'atelier : PAN 200 en 135, PAN 400 en 120. L'autre format de chacune reste « à valider ».
+- Couleurs : six palettes d'accent, sans rouge (réservé aux alertes). Le contraste est vérifié par les tests.
+
+## Sauvegarde et import
+
+- « Sauvegarde complète » : tout, sauf la date de dernière sauvegarde. « Données de référence » : pellicules,
+  produits, recettes, cuve et réglages.
+- L'import affiche un aperçu avant toute écriture, télécharge une sauvegarde de l'appareil, puis s'applique en une
+  seule transaction. En cas de conflit, la version de l'appareil est gardée sauf choix contraire.
+- Deux films différents portant le même numéro interdisent la fusion : aucun numéro n'est jamais réattribué.
+- Un bidon venu d'un fichier reste « à confirmer » dans Chimie avant tout usage.
+- Une évaluation par film. Une correction de mesure s'ajoute à la séance sans effacer la valeur d'origine.
+- Format décrit dans `src/domain/backup.ts` (`schemaVersion: 1`).
+
+## Étiquettes
+
+90 × 60 mm par défaut, 8 par feuille A4, dimensions réglables sur l'écran Étiquettes. Imprimer à 100 %
+(« taille réelle »), sans ajustement à la page. Pas de QR code en V1 (facultatif).
+
 ## Limites connues
 
 - Aucune alerte n'est garantie écran verrouillé ou application en arrière-plan : garder un chronomètre de secours.
 - Après un rechargement, le son revient au premier appui sur l'écran.
-- Pas encore de sauvegarde : les données n'existent que dans le navigateur utilisé.
+- La page ne peut pas vérifier qu'un fichier téléchargé a bien été enregistré : le contrôler.
+- Impression non testée sur une imprimante réelle : mesurer une première feuille avant d'utiliser des planches
+  autocollantes.
 
 ## Avancement V1
 
 - [x] Socle PWA, thèmes clair / sombre / système, déploiement Netlify
-- [x] Schéma IndexedDB (v2) et données sourcées
+- [x] Schéma IndexedDB (v3) et données sourcées
 - [x] Parcours film → recette → simulateur → préparation, calculateur de dilution
 - [x] Cycle guidé : séances persistées, chronos, alertes, maintien de l'écran, reprise, abandon
 - [x] Lots de bains : prélèvements, restitutions, contrôles, capacité
 - [x] Codes d'archive, historique et recherche, confirmation du film sec
-- [ ] Impression des étiquettes, évaluation différée, correction tracée des mesures
-- [ ] Saisie manuelle de recettes, ajout de films, profil de matériel, apparence complète
-- [ ] Export / import JSON (Zod)
+- [x] Impression des étiquettes, évaluation différée, variantes, correction tracée des mesures
+- [x] Apparence : palettes, taille du texte, police
+- [x] Export / import JSON (Zod), rapprochement des bidons importés
+- [ ] Saisie manuelle de recettes, ajout de films, profil de matériel, réinitialisation sécurisée
 - [ ] Tests E2E dans le dépôt (Playwright) et essais réels iOS / Android

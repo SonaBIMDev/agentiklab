@@ -15,6 +15,9 @@ export const PAN200_COMMENT_V1 =
   "Choix d'atelier. La table communautaire donne aussi 6 min pour PAN 200 en 120 (non retenu, non moyenné).";
 export const PAN200_COMMENT = `${PAN200_COMMENT_V1} En 120 : à valider (fiche atelier).`;
 
+/** Essais réalisés à l'atelier : PAN 200 en 135 et PAN 400 en 120. */
+export const ATELIER_TESTS: Record<string, Recipe['formats']> = { [uid(301)]: ['135'], [uid(302)]: ['120'] };
+
 export const SEED_FILMS: Film[] = [
   {
     id: IDS.pan200, brand: 'Kentmere', name: 'PAN 200', nominalIso: 200, formats: ['135', '120'],
@@ -57,11 +60,11 @@ export const SEED_RECIPES: Recipe[] = [
   {
     ...common, id: uid(301), filmId: IDS.pan200, ei: 200, developerId: IDS.adonal, dilutionParts: 25,
     durationSec: 600, sourceType: 'community', source: SOURCES.S3,
-    comment: PAN200_COMMENT,
+    comment: PAN200_COMMENT, testedFormats: ['135'],
   },
   {
     ...common, id: uid(302), filmId: IDS.pan400, ei: 400, developerId: IDS.adonal, dilutionParts: 25,
-    durationSec: 690, sourceType: 'community', source: SOURCES.S3,
+    durationSec: 690, sourceType: 'community', source: SOURCES.S3, testedFormats: ['120'],
     comment: "Choix d'atelier. La table communautaire donne aussi 7 min 30 pour PAN 400 (non retenu, non moyenné).",
   },
   {

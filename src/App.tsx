@@ -14,9 +14,12 @@ import { Films } from './features/films/Films';
 import { FilmSetup } from './features/films/FilmSetup';
 import { History } from './features/history/History';
 import { Home } from './features/home/Home';
+import { Labels } from './features/labels/Labels';
 import { Preparation } from './features/preparation/Preparation';
 import { Settings } from './features/settings/Settings';
 import { Simulator } from './features/simulator/Simulator';
+import { withDefaults } from './domain/settings';
+import { applyAppearance } from './infrastructure/appearance';
 import { db } from './infrastructure/db';
 
 const NAV: { to: string; label: string; icon: IconName }[] = [
@@ -28,13 +31,15 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
 ];
 
 export function App() {
-  const theme = useLiveQuery(() => db.settings.get('app'))?.theme;
+  const stored = useLiveQuery(() => db.settings.get('app'));
   const { pathname } = useLocation();
   const active = useActiveSession();
 
+  const { theme, palette, fontScale, fontFamily } = withDefaults(stored);
+  const loaded = stored !== undefined;
   useEffect(() => {
-    if (theme) document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    if (loaded) applyAppearance({ theme, palette, fontScale, fontFamily });
+  }, [loaded, theme, palette, fontScale, fontFamily]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -80,6 +85,7 @@ function Shell({ active }: { active: ReturnType<typeof useActiveSession> }) {
           <Route path="/calculateur" element={<Calculator />} />
           <Route path="/historique" element={<History />} />
           <Route path="/historique/:filmRunId" element={<FilmDetail />} />
+          <Route path="/etiquettes" element={<Labels />} />
           <Route path="/parametres" element={<Settings />} />
           <Route path="*" element={<p>Page introuvable. <Link to="/">Retour à l'accueil</Link></p>} />
         </Routes>

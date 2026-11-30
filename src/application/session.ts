@@ -18,6 +18,8 @@ export interface FilmInfo {
   captureDate?: string;
   captureDateEnd?: string;
   description?: string;
+  /** Emplacement de rangement des négatifs. */
+  location?: string;
 }
 
 export interface NewSession {
@@ -49,7 +51,7 @@ export async function createSession(input: NewSession, now = new Date(), db: Arg
     const film = recipe && (await db.films.get(recipe.filmId));
     const equipment = (await db.equipment.toArray())[0];
     const config = equipment && findConfiguration(equipment, input.format, 1);
-    const namespace = (await db.archiveNamespaces.toArray())[0];
+    const namespace = await db.archiveNamespaces.get('default');
     if (!recipe || !film || !equipment || !config || !namespace || !recipe.formats.includes(input.format)) {
       throw new Error('Sélection invalide.');
     }
@@ -70,7 +72,13 @@ export async function createSession(input: NewSession, now = new Date(), db: Arg
       if (step.role !== 'stop' && step.role !== 'fixer') continue;
       const batch = await db.batches.where('chemicalId').equals(step.chemicalId!)
         .filter((b) => b.status === 'active').first();
-      if (!batch) throw new Error(`Aucun bidon enregistré pour ${step.product}.`);
+      if (!batch) {
+        const imported = await db.batches.where('chemicalId').equals(step.chemicalId!)
+          .filter((b) => b.status === 'checkRequired').count();
+        throw new Error(imported
+          ? `Bidon importé à confirmer dans l'écran Chimie : ${step.product}.`
+          : `Aucun bidon enregistré pour ${step.product}.`);
+      }
       const health = batchHealth(batch, step.role, { now, neededMl: step.volumeMl!, films: 1, fixSeconds: FIX_SECONDS });
       if (health.blocking.length) throw new Error(`${step.title} : ${health.blocking.join(' ')}`);
       if (!input.checkedChemicalIds.includes(step.chemicalId!)) throw new Error(`${step.title} : contrôle à confirmer.`);

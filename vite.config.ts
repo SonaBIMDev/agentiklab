@@ -35,6 +35,8 @@ export default defineConfig({
       },
     }),
   ],
+  // Paquet unique mis en cache pour l'usage hors ligne : pas de découpage nécessaire.
+  build: { chunkSizeWarningLimit: 700 },
   test: {
     environment: 'node',
     include: ['src/tests/**/*.test.ts'],

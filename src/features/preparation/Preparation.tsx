@@ -57,7 +57,7 @@ function Doses({ volume, parts }: { volume: number; parts: number }) {
 export function Preparation() {
   const { data, format, qty, targetSeconds } = useDevelopment();
   const navigate = useNavigate();
-  const batches = useLiveQuery(() => db.batches.where('status').equals('active').toArray());
+  const batches = useLiveQuery(() => db.batches.where('status').anyOf('active', 'checkRequired').toArray());
   const activeCount = useLiveQuery(() => db.sessions.where('status').equals('inProgress').count());
   const settings = withDefaults(useLiveQuery(() => db.settings.get('app')));
   const [temp, setTemp] = useState('');
@@ -83,15 +83,16 @@ export function Preparation() {
   const reusable = others
     .filter((c) => c.reuse === 'reusable')
     .map((chemical) => {
-      const batch = batches.find((b) => b.chemicalId === chemical.id);
-      return { chemical, batch, health: batch && healthOf(batch, chemical, config.bathVolumeMl) };
+      const batch = batches.find((b) => b.chemicalId === chemical.id && b.status === 'active');
+      const imported = !batch && batches.some((b) => b.chemicalId === chemical.id);
+      return { chemical, batch, imported, health: batch && healthOf(batch, chemical, config.bathVolumeMl) };
     });
 
   const missing = [
     activeCount > 0 && 'Une séance est déjà en cours.',
     (volumeState !== 'ok' || !enough) && 'Volume ou dose de révélateur non conforme.',
-    ...reusable.map(({ chemical, batch, health }) =>
-      !batch ? `Enregistrer le bidon ${JUG_NUMBER[chemical.role]}.`
+    ...reusable.map(({ chemical, batch, imported, health }) =>
+      !batch ? `${imported ? 'Confirmer' : 'Enregistrer'} le bidon ${JUG_NUMBER[chemical.role]}.`
         : health!.blocking.length ? `Remplacer le bidon ${JUG_NUMBER[chemical.role]}.`
           : !controlled.includes(batch.id) && `Confirmer le contrôle du bidon ${JUG_NUMBER[chemical.role]}.`),
     checked.length < CHECKLIST.length && 'Compléter la liste de contrôle.',
@@ -173,7 +174,9 @@ export function Preparation() {
                 </>
               ) : (
                 <p className="notice">
-                  Aucun bidon enregistré. S'il est déjà préparé, indiquez sa date et le nombre de films qui y sont passés.
+                  {jug.imported
+                    ? <>Un lot importé attend confirmation : <Link to="/chimie">écran Chimie</Link>. Sinon, enregistrer le bidon présent.</>
+                    : "Aucun bidon enregistré. S'il est déjà préparé, indiquez sa date et le nombre de films qui y sont passés."}
                 </p>
               )}
               {(!batch || replacing === c.id) && <BatchForm chemical={c} onSaved={() => setReplacing(null)} />}

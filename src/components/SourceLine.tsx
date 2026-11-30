@@ -1,12 +1,15 @@
-import { SOURCE_TYPE_LABEL, VALIDATION_LABEL } from '../domain/labels';
-import type { Recipe } from '../domain/types';
+import { SOURCE_TYPE_LABEL } from '../domain/labels';
+import { validationBadges } from '../domain/recipes';
+import type { FilmFormat, Recipe } from '../domain/types';
 
-export function SourceLine({ recipe }: { recipe: Recipe }) {
+export function SourceLine({ recipe, format }: { recipe: Recipe; format?: FilmFormat }) {
   const { source } = recipe;
   return (
     <div className="source">
       <span className="badge">{SOURCE_TYPE_LABEL[recipe.sourceType]}</span>
-      <span className="badge">{VALIDATION_LABEL[recipe.validation]}</span>
+      {validationBadges(recipe, format).map((b) => (
+        <span key={b.label} className={b.tested ? 'badge reusable' : 'badge'}>{b.label}</span>
+      ))}
       {source && (
         <p>
           <a href={source.url} target="_blank" rel="noreferrer">[{source.code}] {source.label}</a>

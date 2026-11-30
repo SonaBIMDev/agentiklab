@@ -9,24 +9,38 @@ import { useFilms } from '../history/useFilms';
 
 export function Home() {
   const rows = useFilms();
+  const settings = useLiveQuery(async () => (await db.settings.get('app')) ?? null);
+  const lastBackupAt = settings?.lastBackupAt;
+  const pending = settings === undefined ? 0
+    : (rows ?? []).filter(({ session }) => !lastBackupAt || session.createdAt > lastBackupAt).length;
   const jugs = useLiveQuery(async () => {
     const chemicals = await db.chemicals.filter((c) => c.reuse === 'reusable' && c.active).toArray();
-    const batches = await db.batches.where('status').equals('active').toArray();
+    const batches = await db.batches.where('status').anyOf('active', 'checkRequired').toArray();
     return chemicals
       .sort((a, b) => JUG_NUMBER[a.role]! - JUG_NUMBER[b.role]!)
-      .map((chemical) => ({ chemical, batch: batches.find((b) => b.chemicalId === chemical.id) }));
+      .map((chemical) => {
+        const mine = batches.filter((b) => b.chemicalId === chemical.id);
+        return { chemical, batch: mine.find((b) => b.status === 'active') ?? mine[0] };
+      });
   });
 
   return (
     <>
       <p className="tagline">Développer. Révéler. Archiver.</p>
       <Link to="/films" className="btn primary huge">Nouveau développement</Link>
+      {pending > 0 && (
+        <p className="notice warn">
+          {lastBackupAt ? 'Films développés depuis la dernière sauvegarde' : 'Films jamais sauvegardés'} : {pending}.{' '}
+          <Link to="/parametres#sauvegarde">Sauvegarder maintenant</Link>
+        </p>
+      )}
       <section className="card">
         <h2>État des bains</h2>
         {jugs?.map(({ chemical, batch }) => {
           const health = batch && healthOf(batch, chemical);
           const state = !health ? 'aucun bidon enregistré'
-            : health.blocking.length ? 'à remplacer'
+            : batch.status === 'checkRequired' ? 'lot importé à confirmer'
+              : health.blocking.length ? 'à remplacer'
               : health.warnings.length ? 'à contrôler' : 'prêt, contrôle visuel avant usage';
           return (
             <p key={chemical.id}>

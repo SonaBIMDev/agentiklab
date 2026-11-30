@@ -1,8 +1,12 @@
-import type { Settings } from './types';
+import type { Appearance, Settings } from './types';
 
-export const DEFAULT_SETTINGS: Required<Settings> = {
+export type EffectiveSettings = Required<Omit<Settings, 'lastBackupAt'>> & Pick<Settings, 'lastBackupAt'>;
+
+export const DEFAULT_APPEARANCE: Appearance = { theme: 'system', palette: 'amber', fontScale: 1, fontFamily: 'system' };
+
+export const DEFAULT_SETTINGS: EffectiveSettings = {
   id: 'app',
-  theme: 'system',
+  ...DEFAULT_APPEARANCE,
   sound: true,
   volume: 0.8,
   vibration: true,
@@ -11,6 +15,8 @@ export const DEFAULT_SETTINGS: Required<Settings> = {
   // 30 s : fiche atelier. Le guide FOMA indique un bain d'une minute.
   wettingSec: 30,
   prewashDefault: false,
+  labelWidthMm: 90,
+  labelHeightMm: 60,
 };
 
-export const withDefaults = (s?: Settings): Required<Settings> => ({ ...DEFAULT_SETTINGS, ...s });
+export const withDefaults = (s?: Settings): EffectiveSettings => ({ ...DEFAULT_SETTINGS, ...s });

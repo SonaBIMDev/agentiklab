@@ -46,6 +46,28 @@ export async function recordCheck(batchId: string, check: BatchCheck, db: Argent
   });
 }
 
+/**
+ * Rapprochement d'un lot importé : l'utilisateur confirme que c'est le bidon présent et relève son volume.
+ * Un autre lot actif du même produit est alors écarté.
+ */
+export async function reconcileBatch(
+  batchId: string, availableVolumeMl: number, now = new Date(), db: ArgentikDb = defaultDb,
+): Promise<void> {
+  await db.transaction('rw', db.batches, async () => {
+    const batch = await db.batches.get(batchId);
+    if (!batch || batch.status !== 'checkRequired') throw new Error('Ce lot n’est plus à rapprocher.');
+    if (!(availableVolumeMl >= 0) || availableVolumeMl > batch.initialVolumeMl) {
+      throw new Error(`Volume attendu entre 0 et ${batch.initialVolumeMl} ml.`);
+    }
+    await db.batches.where('chemicalId').equals(batch.chemicalId).filter((b) => b.status === 'active')
+      .modify((b) => { b.status = 'discarded'; b.notes = 'Remplacé par un lot importé confirmé.'; });
+    await db.batches.update(batchId, {
+      status: 'active', availableVolumeMl,
+      checks: [...batch.checks, { at: now.toISOString(), kind: 'confirmation', ok: true }],
+    });
+  });
+}
+
 export async function discardBatch(batchId: string, reason: string, db: ArgentikDb = defaultDb): Promise<void> {
   await db.batches.update(batchId, { status: 'discarded', notes: reason });
 }

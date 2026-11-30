@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { discardBatch, recordCheck } from '../../application/batches';
+import { discardBatch, reconcileBatch, recordCheck } from '../../application/batches';
 import { useAction } from '../../components/useAction';
 import { batchHealth, type BatchHealth } from '../../domain/batches';
 import { formatMl } from '../../domain/dilution';
@@ -66,13 +66,15 @@ export function BatchChecks({ batch, chemical }: { batch: ChemicalBatch; chemica
 
 export function BatchPanel({ chemical, batches }: { chemical: Chemical; batches: ChemicalBatch[] }) {
   const batch = batches.find((b) => b.status === 'active');
-  const former = batches.filter((b) => b.status !== 'active').sort((a, b) => b.preparedAt.localeCompare(a.preparedAt));
+  const imported = batches.filter((b) => b.status === 'checkRequired');
+  const former = batches.filter((b) => b.status !== 'active' && b.status !== 'checkRequired').sort((a, b) => b.preparedAt.localeCompare(a.preparedAt));
   const [adding, setAdding] = useState(false);
   const { run, busy } = useAction();
 
   return (
     <div className="stack">
       <h2>Bidon {JUG_NUMBER[chemical.role]}</h2>
+      {imported.map((b) => <Reconcile key={b.id} batch={b} />)}
       {batch ? (
         <>
           <BatchSummary batch={batch} health={healthOf(batch, chemical)} />
@@ -101,5 +103,29 @@ export function BatchPanel({ chemical, batches }: { chemical: Chemical; batches:
         </details>
       )}
     </div>
+  );
+}
+
+/** Lot venu d'un fichier : rien ne prouve que c'est le bidon présent sur l'étagère. */
+function Reconcile({ batch }: { batch: ChemicalBatch }) {
+  const [volume, setVolume] = useState(String(batch.availableVolumeMl));
+  const { run, error, busy } = useAction();
+  return (
+    <form className="notice warn" onSubmit={(e) => {
+      e.preventDefault();
+      void run(() => reconcileBatch(batch.id, volume.trim() === '' ? NaN : Number(volume.replace(',', '.'))));
+    }}>
+      <strong>Lot importé à confirmer</strong>
+      <p>Préparé le {frDate(batch.preparedAt)} · {batch.filmCount} film(s). Est-ce le bidon présent à l'atelier ?</p>
+      <label className="field"><span>Volume dans le bidon aujourd'hui (ml)</span>
+        <input type="text" inputMode="decimal" value={volume} onChange={(e) => setVolume(e.target.value)} />
+      </label>
+      <button type="submit" className="btn" disabled={busy}>Oui, c'est ce bidon</button>
+      <button type="button" className="btn danger" disabled={busy}
+        onClick={() => void run(() => discardBatch(batch.id, 'Lot importé non retrouvé à l’atelier.'))}>
+        Non, l'écarter
+      </button>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
   );
 }

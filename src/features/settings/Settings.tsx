@@ -2,9 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Segmented } from '../../components/Segmented';
 import type { SignalKind } from '../../domain/alerts';
 import { withDefaults } from '../../domain/settings';
-import type { Settings as Preferences, ThemePreference } from '../../domain/types';
+import type { Settings as Preferences } from '../../domain/types';
 import { signal, unlockAudio } from '../../infrastructure/audio';
 import { db } from '../../infrastructure/db';
+import { AppearanceSettings } from './AppearanceSettings';
+import { BackupSettings } from './BackupSettings';
 
 const TESTS: [SignalKind, string][] = [['start', 'Départ'], ['agitation', 'Agitation'], ['end', 'Fin / vider']];
 
@@ -21,8 +23,7 @@ export function Settings() {
   return (
     <>
       <h1>Paramètres</h1>
-      <Segmented<ThemePreference> legend="Thème" value={settings.theme} onChange={(theme) => save({ theme })}
-        options={[{ value: 'system', label: 'Système' }, { value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }]} />
+      <AppearanceSettings settings={settings} save={save} />
 
       <h2>Alertes</h2>
       {toggle('sound', 'Son')}
@@ -51,9 +52,9 @@ export function Settings() {
         <span>Pré-mouillage par défaut (déconseillé par Kentmere)</span>
       </label>
       <p className="muted">Les réglages de protocole s'appliquent à la prochaine séance.</p>
-      <p className="muted">
-        La sauvegarde JSON arrivera dans un prochain lot. Les données restent sur cet appareil. Version {__APP_VERSION__}.
-      </p>
+
+      <BackupSettings lastBackupAt={settings.lastBackupAt} />
+      <p className="muted">Version {__APP_VERSION__}.</p>
     </>
   );
 }

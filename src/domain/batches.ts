@@ -39,7 +39,8 @@ export function batchHealth(batch: ChemicalBatch, role: ChemicalRole, c: HealthC
   const ageDays = daysSince(batch.preparedAt, c.now);
   let capacityFilms: number | undefined;
 
-  if (batch.status !== 'active') blocking.push('Bidon écarté ou épuisé : en préparer un nouveau.');
+  if (batch.status === 'checkRequired') blocking.push('Lot importé : à confirmer dans l’écran Chimie.');
+  else if (batch.status !== 'active') blocking.push('Bidon écarté ou épuisé : en préparer un nouveau.');
   if (batch.availableVolumeMl < c.neededMl) {
     blocking.push(`Volume insuffisant : ${batch.availableVolumeMl} ml disponibles pour ${c.neededMl} ml.`);
   }
