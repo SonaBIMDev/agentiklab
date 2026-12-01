@@ -6,8 +6,11 @@ import type {
 } from './types';
 
 export const BACKUP_APP = 'argentiklab';
-/** 2 : films saisis après coup (séances sans consignes). Les fichiers de version 1 restent lisibles. */
-export const SCHEMA_VERSION = 2;
+/**
+ * 2 : films saisis après coup (séances sans consignes). 3 : produits ajoutés (durée de bain, limites, 1+0).
+ * Les fichiers des versions précédentes restent lisibles.
+ */
+export const SCHEMA_VERSION = 3;
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
 export type BackupScope = 'full' | 'reference';
@@ -48,6 +51,8 @@ const civilDate = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'date attendue au f
 const num = z.number();
 const positive = z.number().positive();
 const natural = z.number().int().nonnegative();
+/** N d'une dilution 1+N ; 0 : produit employé pur. */
+const parts = z.number().nonnegative();
 const format = z.enum(['135', '120']);
 const formats = z.array(format).min(1);
 const role = z.enum(['developer', 'stop', 'fixer', 'wetting']);
@@ -65,15 +70,20 @@ const film: z.ZodType<Film> = z.object({
   source: source.optional(), favorite: z.boolean(), active: z.boolean(),
 });
 
+const limits = z.object({
+  warnDays: positive.optional(), replaceDays: positive.optional(), filmsPerLitre: positive.optional(),
+});
+
 const chemical: z.ZodType<Chemical> = z.object({
-  id, role, brand: text, name: text, dilutionParts: positive, reuse: z.enum(['singleUse', 'reusable']),
-  minConcentrateMlPerFilm: positive.optional(), notes: text.optional(), source: source.optional(), active: z.boolean(),
+  id, role, brand: text, name: text, dilutionParts: parts, reuse: z.enum(['singleUse', 'reusable']),
+  minConcentrateMlPerFilm: positive.optional(), bathSeconds: positive.optional(), limits: limits.optional(),
+  notes: text.optional(), source: source.optional(), active: z.boolean(),
 });
 
 const agitation = z.object({ inversions: natural, windowSec: num.nonnegative(), intervalSec: positive });
 
 const recipe: z.ZodType<Recipe> = z.object({
-  id, version: natural, filmId: id, formats, ei: positive, developerId: id, dilutionParts: positive, tempC: num,
+  id, version: natural, filmId: id, formats, ei: positive, developerId: id, dilutionParts: parts, tempC: num,
   method: z.literal('inversion'), durationSec: z.number().int().positive(), agitation, prewash: z.boolean(),
   sourceType: z.enum(['manufacturer', 'community', 'personal', 'manual']), source: source.optional(),
   validation: z.enum(['untested', 'tested', 'validated']), testedFormats: z.array(format).optional(),
@@ -89,7 +99,7 @@ const equipment: z.ZodType<EquipmentProfile> = z.object({
 });
 
 const batch: z.ZodType<ChemicalBatch> = z.object({
-  id, chemicalId: id, dilutionParts: positive, preparedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}/),
+  id, chemicalId: id, dilutionParts: parts, preparedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}/),
   initialVolumeMl: positive, availableVolumeMl: num.nonnegative(), lastUsedAt: instant.optional(),
   initialFilmCount: natural, filmCount: natural, freshClearingSec: positive.optional(),
   checks: list(z.object({
@@ -117,7 +127,7 @@ const session: z.ZodType<DevelopmentSession> = z.object({
   id, status: z.enum(['draft', 'inProgress', 'drying', 'completed', 'aborted']), createdAt: instant,
   developedAt: instant.optional(),
   manual: z.object({
-    developerId: id.optional(), developerName: text.optional(), dilutionParts: positive.optional(),
+    developerId: id.optional(), developerName: text.optional(), dilutionParts: parts.optional(),
   }).optional(),
   recipeSnapshot: recipe.optional(), equipmentSnapshot: equipment.optional(), baseSeconds: positive.optional(),
   adjustmentPercent: num.optional(), expectedRender: z.enum(['softer', 'reference', 'contrastier']).optional(),

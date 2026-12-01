@@ -5,7 +5,7 @@ import { deleteFilm } from '../../application/history';
 import { confirmDry, type FilmInfo, updateFilmInfo } from '../../application/session';
 import { FilmInfoFields } from '../../components/FilmInfoFields';
 import { useAction } from '../../components/useAction';
-import { formatMl } from '../../domain/dilution';
+import { formatMl, formatDilution } from '../../domain/dilution';
 import { RENDER_LABEL, SOURCE_TYPE_LABEL } from '../../domain/labels';
 import { developSeconds, temperatureC } from '../../domain/measures';
 import { withDefaults } from '../../domain/settings';
@@ -134,7 +134,7 @@ export function FilmDetail() {
               <div><dt>Réel</dt><dd>{actual}</dd></div>
               <div><dt>Température mesurée</dt><dd>{temperature}</dd></div>
               <div><dt>Pré-mouillage</dt><dd>{session.prewash ? 'oui' : 'non'}</dd></div>
-              <div><dt>Dilution et agitation</dt><dd>1+{recipe.dilutionParts} · {recipe.agitation.inversions} retournements toutes les {recipe.agitation.intervalSec} s</dd></div>
+              <div><dt>Dilution et agitation</dt><dd>{formatDilution(recipe.dilutionParts)} · {recipe.agitation.inversions} retournements toutes les {recipe.agitation.intervalSec} s</dd></div>
             </dl>
             {recipe.source && <a href={recipe.source.url} target="_blank" rel="noreferrer">[{recipe.source.code}] {recipe.source.label}</a>}
           </section>

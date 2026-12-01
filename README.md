@@ -27,6 +27,19 @@ Dans Netlify : **Add new project › Import an existing project › GitHub**, pu
 Les réglages (commande de build, dossier `dist`, version de Node, redirections) sont lus dans `netlify.toml`.
 Chaque push sur la branche de production déclenche un déploiement ; un test en échec bloque la publication.
 
+### Recevoir les signalements (bouton ampoule)
+
+Une fois, dans le projet Netlify :
+
+1. **Forms › Enable form detection** ;
+2. relancer un déploiement (un push, ou *Deploys › Trigger deploy*) : le formulaire `signalement`, déclaré dans
+   `index.html`, apparaît alors dans **Forms** ;
+3. pour être prévenu par mail : **Forms › Submission notifications › Add notification**.
+
+Les signalements sont gratuits sur les offres Netlify « à crédits » ; une offre « legacy » (compte créé avant le
+4 septembre 2025) est limitée à 100 par mois. Tant que la détection n'est pas active, l'application n'envoie rien et
+garde les signalements en attente ; en local (`npm run dev`, `npm run preview`) il en va de même.
+
 ## Installer la PWA
 
 - **Android (Chrome)** : menu ⋮ › Installer l'application.
@@ -58,11 +71,30 @@ Règles : aucune donnée fabricant inventée ; une version publiée du schéma D
 - Cuve de 500 ml : un seul film (135 ou 120). La configuration « 2 films 135 » (§5.1, §13) n'est pas proposée.
 - Agent mouillant : 30 s, d'après la fiche atelier Kentmere 200 & 400 (guide FOMA : 1 min, réglable dans Paramètres).
 - Chrono : START au début du versement. La durée réelle va de START à l'appui sur « Vider maintenant ».
-- Un cycle ne démarre pas si un bidon manque, est épuisé, trop vieux (arrêt : 14 jours), plein de sa capacité
-  (fixateur : 24 films par litre) ou si son volume est insuffisant. Une fois le film dans la cuve, rien n'est bloqué.
+- Un cycle ne démarre pas si un bidon manque, est épuisé, trop vieux, plein de sa capacité ou si son volume est
+  insuffisant. Les limites connues ne valent que pour les produits livrés (Adostop Eco : 14 jours ; Rapid Fixer :
+  180 jours, 24 films par litre) ; pour un produit ajouté, seules les limites saisies sont contrôlées, et leur absence
+  est signalée. Une fois le film dans la cuve, rien n'est bloqué.
 
 - Recettes essayées à l'atelier : PAN 200 en 135, PAN 400 en 120. L'autre format de chacune reste « à valider ».
 - Couleurs : six palettes d'accent, sans rouge (réservé aux alertes). Le contraste est vérifié par les tests.
+
+## Catalogue : produits, pellicules, recettes
+
+- **Produit** (Chimie › Ajouter un produit) : révélateur et mouillant sont préparés neufs ; arrêt et fixation sont
+  gérés en bidons, avec leur durée de bain. Un seul produit à la fois est « utilisé pour les développements » pour
+  l'arrêt, la fixation et le mouillage.
+- **Pellicule** (Films › Ajouter une pellicule), puis **recette** depuis sa page : sans recette, pas de développement
+  guidé. Changer une consigne d'une recette la remet « à valider ».
+- Les éléments livrés avec l'application ne se modifient pas. Les éléments ajoutés se modifient et se suppriment, sauf
+  si l'historique les cite (ainsi qu'un produit utilisé, avec un bidon ou une recette).
+- ILFORD DD-X et ses deux recettes d'exemple sont retirés depuis la 0.5.0 (masqués seulement s'ils avaient servi).
+
+## Signalements
+
+L'ampoule, en bas à droite de chaque écran, enregistre un problème ou une idée avec l'écran ouvert au moment de
+l'appui, la version et le type d'appareil, puis l'envoie à Netlify Forms. Sans réseau, l'envoi repart au retour du
+réseau ou à l'ouverture suivante. Les signalements ne font pas partie des sauvegardes.
 
 ## Sauvegarde et import
 
@@ -73,8 +105,8 @@ Règles : aucune donnée fabricant inventée ; une version publiée du schéma D
 - Deux films différents portant le même numéro interdisent la fusion : aucun numéro n'est jamais réattribué.
 - Un bidon venu d'un fichier reste « à confirmer » dans Chimie avant tout usage.
 - Une évaluation par film. Une correction de mesure s'ajoute à la séance sans effacer la valeur d'origine.
-- Format décrit dans `src/domain/backup.ts` (`schemaVersion: 2` ; les fichiers de version 1 restent importables,
-  mais une application antérieure à la 0.4.0 refuse un fichier de version 2).
+- Format décrit dans `src/domain/backup.ts` (`schemaVersion: 3` ; les fichiers des versions 1 et 2 restent
+  importables, mais une application antérieure à la 0.5.0 refuse un fichier de version 3).
 
 ## Historique
 
@@ -102,11 +134,12 @@ caractères hors alphabet latin (emoji…) apparaissent « ? » dans le PDF.
 - Impression non testée sur une imprimante réelle : mesurer une première feuille avant d'utiliser des planches
   autocollantes.
 - Partage du PDF non testé sur un téléphone réel.
+- Réception des signalements testée avec un serveur simulé seulement : à vérifier sur le site Netlify.
 
 ## Avancement V1
 
 - [x] Socle PWA, thèmes clair / sombre / système, déploiement Netlify
-- [x] Schéma IndexedDB (v3) et données sourcées
+- [x] Schéma IndexedDB (v4) et données sourcées
 - [x] Parcours film → recette → simulateur → préparation, calculateur de dilution
 - [x] Cycle guidé : séances persistées, chronos, alertes, maintien de l'écran, reprise, abandon
 - [x] Lots de bains : prélèvements, restitutions, contrôles, capacité
@@ -115,5 +148,6 @@ caractères hors alphabet latin (emoji…) apparaissent « ? » dans le PDF.
 - [x] Apparence : palettes, taille du texte, police
 - [x] Export / import JSON (Zod), rapprochement des bidons importés
 - [x] Saisie d'un film déjà développé, suppression, étiquettes en PDF par mail
-- [ ] Saisie manuelle de recettes, ajout de films, profil de matériel, réinitialisation sécurisée
+- [x] Ajout de produits, pellicules et recettes ; signalement de problèmes et d'idées
+- [ ] Profil de matériel, réinitialisation sécurisée
 - [ ] Tests E2E dans le dépôt (Playwright) et essais réels iOS / Android

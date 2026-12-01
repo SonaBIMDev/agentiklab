@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { completeManualStep, finishStep, heartbeat, startDrain, startStep } from '../../application/session';
 import { ActionButton } from '../../components/ActionButton';
 import { useAction } from '../../components/useAction';
-import { formatMl } from '../../domain/dilution';
+import { formatMl, formatTemp } from '../../domain/dilution';
 import { TOTAL_STEPS } from '../../domain/process';
 import { withDefaults } from '../../domain/settings';
 import { readClock } from '../../domain/timer';
@@ -174,7 +174,7 @@ function Cycle({ active, step }: { active: ActiveSession; step: ProcessStep }) {
 
       <section className="card">
         {view === 'ready' && <p>{step.instructions}</p>}
-        {step.product && <p><strong>{step.product}</strong> · {formatMl(step.volumeMl!)} · {session.recipeSnapshot.tempC} °C</p>}
+        {step.product && <p><strong>{step.product}</strong> · {formatMl(step.volumeMl!)} · {formatTemp(session.recipeSnapshot.tempC)}</p>}
         {step.concentrateMl !== undefined && (
           <p>{formatMl(step.concentrateMl)} concentré + {formatMl(step.waterMl!)} eau</p>
         )}

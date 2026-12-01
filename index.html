@@ -11,6 +11,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Déclaration lue par Netlify Forms au déploiement : l'envoi est fait par l'application (bouton ampoule). -->
+    <form name="signalement" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="text" name="bot-field" />
+      <input type="text" name="type" />
+      <input type="text" name="ecran" />
+      <textarea name="message"></textarea>
+      <input type="text" name="adresse" />
+      <input type="text" name="version" />
+      <input type="text" name="appareil" />
+      <input type="text" name="date" />
+      <input type="text" name="reference" />
+    </form>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

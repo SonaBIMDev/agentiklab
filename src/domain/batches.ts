@@ -1,12 +1,6 @@
 /** Contrôle des bains réutilisables (§8). `blocking` interdit de démarrer un cycle ; `warnings` demande attention. */
-import type { ChemicalBatch, ChemicalRole } from './types';
-
-export const STOP_WARN_DAYS = 7;
-export const STOP_REPLACE_DAYS = 14;
-export const FIXER_WARN_DAYS = 30;
-export const FIXER_REPLACE_DAYS = 180;
-/** ILFORD Rapid Fixer : 24 films 135-36 par litre sans renouvellement ; un film 120 compte pour un (estimation). */
-export const FIXER_FILMS_PER_LITRE = 24;
+import { limitsFor } from './chemicals';
+import type { Chemical, ChemicalBatch } from './types';
 
 export interface BatchHealth {
   blocking: string[];
@@ -33,10 +27,14 @@ export interface HealthContext {
   fixSeconds: number;
 }
 
-export function batchHealth(batch: ChemicalBatch, role: ChemicalRole, c: HealthContext): BatchHealth {
+export function batchHealth(
+  batch: ChemicalBatch, chemical: Pick<Chemical, 'id' | 'role' | 'limits'>, c: HealthContext,
+): BatchHealth {
   const blocking: string[] = [];
   const warnings: string[] = [];
   const ageDays = daysSince(batch.preparedAt, c.now);
+  const { role } = chemical;
+  const { warnDays, replaceDays, filmsPerLitre } = limitsFor(chemical);
   let capacityFilms: number | undefined;
 
   if (batch.status === 'checkRequired') blocking.push('Lot importé : à confirmer dans l’écran Chimie.');
@@ -45,16 +43,30 @@ export function batchHealth(batch: ChemicalBatch, role: ChemicalRole, c: HealthC
     blocking.push(`Volume insuffisant : ${batch.availableVolumeMl} ml disponibles pour ${c.neededMl} ml.`);
   }
 
+  if (role === 'stop' || role === 'fixer') {
+    if (replaceDays === undefined) {
+      warnings.push('Durée de conservation non renseignée pour ce produit : la vérifier sur sa notice.');
+    }
+  }
+
   if (role === 'stop') {
-    if (ageDays >= STOP_REPLACE_DAYS) blocking.push(`Bain préparé il y a ${ageDays} jours : à remplacer.`);
-    else if (ageDays >= STOP_WARN_DAYS) warnings.push(`Bain préparé il y a ${ageDays} jours : vérifier la couleur.`);
+    if (replaceDays !== undefined && ageDays >= replaceDays) {
+      blocking.push(`Bain préparé il y a ${ageDays} jours : à remplacer.`);
+    } else if (warnDays !== undefined && ageDays >= warnDays) {
+      warnings.push(`Bain préparé il y a ${ageDays} jours : vérifier la couleur.`);
+    }
   }
 
   if (role === 'fixer') {
-    capacityFilms = Math.floor((FIXER_FILMS_PER_LITRE * batch.initialVolumeMl) / 1000);
-    if (batch.filmCount + c.films > capacityFilms) blocking.push(`Capacité atteinte (${capacityFilms} films).`);
-    if (ageDays > FIXER_REPLACE_DAYS) blocking.push(`Bain préparé il y a ${ageDays} jours : à remplacer.`);
-    else if (ageDays > FIXER_WARN_DAYS) {
+    if (filmsPerLitre === undefined) {
+      warnings.push('Capacité non renseignée pour ce produit : la vérifier sur sa notice.');
+    } else {
+      capacityFilms = Math.floor((filmsPerLitre * batch.initialVolumeMl) / 1000);
+      if (batch.filmCount + c.films > capacityFilms) blocking.push(`Capacité atteinte (${capacityFilms} films).`);
+    }
+    if (replaceDays !== undefined && ageDays > replaceDays) {
+      blocking.push(`Bain préparé il y a ${ageDays} jours : à remplacer.`);
+    } else if (warnDays !== undefined && ageDays > warnDays) {
       warnings.push(`Bain préparé il y a ${ageDays} jours : conservation réduite si le bidon n'est pas plein.`);
     }
     const last = [...batch.checks].reverse().find((k) => k.kind === 'clearing')?.clearingSec;

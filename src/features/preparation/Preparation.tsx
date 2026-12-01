@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router';
 import { createSession, type FilmInfo } from '../../application/session';
 import { FilmInfoFields } from '../../components/FilmInfoFields';
 import { useAction } from '../../components/useAction';
-import { dilute, formatMl, hasEnoughConcentrate } from '../../domain/dilution';
+import { bathChemical, hasColorIndicator } from '../../domain/chemicals';
+import { dilute, formatMl, hasEnoughConcentrate, formatDilution, formatTemp } from '../../domain/dilution';
 import { RENDER_LABEL, ROLE_LABEL } from '../../domain/labels';
 import { JUG_NUMBER } from '../../domain/process';
 import { withDefaults } from '../../domain/settings';
@@ -34,7 +35,7 @@ function Bath({ chemical, status, children }: { chemical: Chemical; status: stri
       <div className="recipe-head">
         <div>
           <strong>{ROLE_LABEL[chemical.role]}</strong>
-          <span className="muted">{chemical.brand} {chemical.name} · 1+{chemical.dilutionParts}</span>
+          <span className="muted">{chemical.brand} {chemical.name} · {formatDilution(chemical.dilutionParts)}</span>
         </div>
       </div>
       <span className={`badge ${chemical.reuse === 'singleUse' ? 'lost' : 'reusable'}`}>{status}</span>
@@ -79,7 +80,7 @@ export function Preparation() {
   const volumeState = checkVolume(equipment, config, config.developerVolumeMl);
   const measured = temp.trim() === '' ? undefined : Number(temp.replace(',', '.'));
   const badTemp = measured !== undefined && Number.isNaN(measured);
-  const others = (['stop', 'fixer', 'wetting'] as const).flatMap((role) => chemicals.find((c) => c.role === role && c.active) ?? []);
+  const others = (['stop', 'fixer', 'wetting'] as const).flatMap((role) => bathChemical(chemicals, role) ?? []);
   const reusable = others
     .filter((c) => c.reuse === 'reusable')
     .map((chemical) => {
@@ -115,7 +116,7 @@ export function Preparation() {
       <p>
         <strong>{film.brand} {film.name}</strong> · {config.label} · EI {recipe.ei}<br />
         Révélation {formatDuration(target)} ({RENDER_LABEL[expectedRender(percent)]}, {percent > 0 ? '+' : ''}
-        {percent.toLocaleString('fr-FR')} %) à {recipe.tempC} °C
+        {percent.toLocaleString('fr-FR')} %) à {formatTemp(recipe.tempC)}
       </p>
       <p className="muted">
         {equipment.tankName} : minimum {config.minVolumeMl} ml.{' '}
@@ -163,7 +164,7 @@ export function Preparation() {
                       <input type="checkbox" checked={controlled.includes(batch.id)}
                         onChange={(e) => setControlled((v) => (e.target.checked ? [...v, batch.id] : v.filter((x) => x !== batch.id)))} />
                       <span>
-                        {c.role === 'stop' ? 'Couleur vérifiée : bain efficace' : 'Efficacité vérifiée : bain bon pour ce film'}
+                        {hasColorIndicator(c) ? 'Couleur vérifiée : bain efficace' : 'Efficacité vérifiée : bain bon pour ce film'}
                       </span>
                     </label>
                   )}
@@ -192,7 +193,7 @@ export function Preparation() {
       {badTemp && <p className="error">Température non reconnue.</p>}
       {measured !== undefined && !badTemp && Math.abs(measured - recipe.tempC) > 0.5 && (
         <p className="notice danger" role="alert">
-          Écart avec les {recipe.tempC} °C de la recette. Ramener les bains à température : aucune correction de temps
+          Écart avec les {formatTemp(recipe.tempC)} de la recette. Ramener les bains à température : aucune correction de temps
           n'est appliquée.
         </p>
       )}
@@ -202,7 +203,7 @@ export function Preparation() {
           onChange={(e) => void db.settings.update('app', { prewashDefault: e.target.checked })} />
         <span>Pré-mouillage (choix mémorisé)</span>
       </label>
-      {settings.prewashDefault && (
+      {settings.prewashDefault && film.brand === 'Kentmere' && (
         <p className="notice warn">Kentmere déconseille le pré-mouillage : risque d'irrégularités.</p>
       )}
 

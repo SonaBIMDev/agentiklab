@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { discardBatch, reconcileBatch, recordCheck } from '../../application/batches';
 import { useAction } from '../../components/useAction';
 import { batchHealth, type BatchHealth } from '../../domain/batches';
+import { bathSecondsOf, hasColorIndicator } from '../../domain/chemicals';
 import { formatMl } from '../../domain/dilution';
-import { FIX_SECONDS, JUG_NUMBER } from '../../domain/process';
+import { JUG_NUMBER } from '../../domain/process';
 import type { Chemical, ChemicalBatch } from '../../domain/types';
 import { BatchForm } from './BatchForm';
+import { ClearingHelp } from './ClearingHelp';
 
 export const frDate = (d: string) => new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString('fr-FR');
 
 export function healthOf(batch: ChemicalBatch, chemical: Chemical, neededMl = 500): BatchHealth {
-  return batchHealth(batch, chemical.role, { now: new Date(), neededMl, films: 1, fixSeconds: FIX_SECONDS });
+  return batchHealth(batch, chemical, { now: new Date(), neededMl, films: 1, fixSeconds: bathSecondsOf(chemical) });
 }
 
 export function BatchSummary({ batch, health }: { batch: ChemicalBatch; health: BatchHealth }) {
@@ -39,11 +41,11 @@ export function BatchChecks({ batch, chemical }: { batch: ChemicalBatch; chemica
         <div className="row">
           <button type="button" className="btn" disabled={busy}
             onClick={() => void run(() => recordCheck(batch.id, { at: at(), kind: 'color', ok: true }))}>
-            Couleur jaune : efficace
+            {hasColorIndicator(chemical) ? 'Couleur jaune : efficace' : 'Contrôlé : efficace'}
           </button>
           <button type="button" className="btn danger" disabled={busy}
             onClick={() => void run(() => recordCheck(batch.id, { at: at(), kind: 'color', ok: false }))}>
-            Virage vert ou bleu : épuisé
+            {hasColorIndicator(chemical) ? 'Virage vert ou bleu : épuisé' : 'Contrôlé : épuisé'}
           </button>
         </div>
       ) : (
@@ -57,6 +59,7 @@ export function BatchChecks({ batch, chemical }: { batch: ChemicalBatch; chemica
               onChange={(e) => setSeconds(e.target.value.replace(/\D/g, ''))} />
           </label>
           <button type="submit" className="btn" disabled={busy || !(Number(seconds) > 0)}>Enregistrer le test</button>
+          <ClearingHelp chemical={chemical} />
         </form>
       )}
       {error && <p className="notice danger" role="alert">{error}</p>}

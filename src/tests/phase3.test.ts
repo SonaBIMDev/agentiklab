@@ -56,7 +56,8 @@ describe('recettes essayées', () => {
     expect(labels(0, '135')).toEqual(['Testée en 135']);
     expect(labels(0, '120')).toEqual(['À valider en 120']);
     expect(labels(1, '120')).toEqual(['Testée en 120']);
-    expect(labels(2, '135')).toEqual(['À valider']);
+    const never = { ...SEED_RECIPES[0]!, testedFormats: undefined };
+    expect(validationBadges(never, '135').map((b) => b.label)).toEqual(['À valider']);
   });
 
   it('complète une base créée avec la version précédente', async () => {

@@ -2,7 +2,9 @@
  * Calcul d'un import (§11) : fonction pure qui compare le fichier aux données locales et décrit les écritures.
  * Elle sert à la fois à l'aperçu et à l'application, dans une seule transaction.
  */
+import { RETIRED } from '../seed/catalog';
 import type { BackupData, BackupFile } from './backup';
+import { retiredInUse } from './retired';
 import type {
   ArchiveNamespace, ChemicalBatch, ChemicalUsage, DevelopmentSession, FilmRun, Settings, StepRun,
 } from './types';
@@ -118,7 +120,7 @@ export function planImport(local: BackupData, file: BackupFile, options: ImportO
     return options.choices[key] === 'file';
   };
 
-  planReference(local, incoming, options, plan, take);
+  planReference(local, withoutRetired(local, incoming), options, plan, take);
   if (options.history === 'merge') mergeHistory(local, file, plan, take);
   if (options.history === 'replace') replaceHistory(local, file, plan);
   planNamespaces(local, incoming, plan);
@@ -128,6 +130,16 @@ export function planImport(local: BackupData, file: BackupFile, options: ImportO
     plan.settings = { ...incoming.settings, lastBackupAt: local.settings?.lastBackupAt };
   }
   return plan;
+}
+
+/** Une sauvegarde antérieure ne fait pas revenir les exemples retirés, sauf s'ils ont servi. */
+function withoutRetired(local: BackupData, incoming: BackupData): BackupData {
+  if (retiredInUse(local) || retiredInUse(incoming)) return incoming;
+  return {
+    ...incoming,
+    chemicals: incoming.chemicals.filter((c) => c.id !== RETIRED.developerId),
+    recipes: incoming.recipes.filter((r) => !RETIRED.recipeIds.includes(r.id)),
+  };
 }
 
 function planReference(

@@ -4,10 +4,14 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { Icon, type IconName } from './components/Icon';
 import { UpdateBanner } from './components/UpdateBanner';
 import { Calculator } from './features/calculator/Calculator';
+import { ChemicalForm } from './features/catalog/ChemicalForm';
+import { FilmForm } from './features/catalog/FilmForm';
+import { RecipeForm } from './features/catalog/RecipeForm';
 import { Chemistry } from './features/chemistry/Chemistry';
 import { BathMonitor } from './features/development/BathMonitor';
 import { Development } from './features/development/Development';
 import { ResumeBanner } from './features/development/ResumeBanner';
+import { Feedback } from './features/feedback/Feedback';
 import { useActiveSession } from './features/development/useActiveSession';
 import { FilmDetail } from './features/history/FilmDetail';
 import { Films } from './features/films/Films';
@@ -52,6 +56,7 @@ export function App() {
       <BathMonitor active={active} />
       {/* Mode développement : plein écran, avec sortie explicite et reprise persistante. */}
       {pathname === '/developpement' ? <Development active={active} /> : <Shell active={active} />}
+      <Feedback inCycle={pathname === '/developpement'} />
     </>
   );
 }
@@ -79,10 +84,16 @@ function Shell({ active }: { active: ReturnType<typeof useActiveSession> }) {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/films" element={<Films />} />
+          <Route path="/films/nouvelle" element={<FilmForm />} />
           <Route path="/films/:filmId" element={<FilmSetup />} />
+          <Route path="/films/:filmId/modifier" element={<FilmForm />} />
+          <Route path="/films/:filmId/recettes/nouvelle" element={<RecipeForm />} />
           <Route path="/recettes/:recipeId" element={<Simulator />} />
+          <Route path="/recettes/:recipeId/modifier" element={<RecipeForm />} />
           <Route path="/preparation/:recipeId" element={<Preparation />} />
           <Route path="/chimie" element={<Chemistry />} />
+          <Route path="/chimie/nouveau" element={<ChemicalForm />} />
+          <Route path="/chimie/:chemicalId/modifier" element={<ChemicalForm />} />
           <Route path="/calculateur" element={<Calculator />} />
           <Route path="/historique" element={<History />} />
           <Route path="/historique/saisie" element={<ManualEntry />} />

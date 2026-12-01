@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { createBatch } from '../../application/batches';
 import { useAction } from '../../components/useAction';
 import { localDate } from '../../domain/batches';
-import { dilute, formatMl } from '../../domain/dilution';
+import { dilute, formatMl, formatDilution } from '../../domain/dilution';
 import type { Chemical } from '../../domain/types';
+import { ClearingHelp } from './ClearingHelp';
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')));
 
@@ -29,7 +30,7 @@ export function BatchForm({ chemical, onSaved }: { chemical: Chemical; onSaved?:
 
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      {dose && <p>Mélange 1+{chemical.dilutionParts} : {formatMl(dose.concentrateMl)} concentré + {formatMl(dose.waterMl)} eau.</p>}
+      {dose && <p>Mélange {formatDilution(chemical.dilutionParts)} : {formatMl(dose.concentrateMl)} concentré + {formatMl(dose.waterMl)} eau.</p>}
       <label className="field"><span>Date de préparation</span>
         <input type="date" max={today} value={preparedAt} onChange={(e) => setPreparedAt(e.target.value)} />
       </label>
@@ -47,6 +48,7 @@ export function BatchForm({ chemical, onSaved }: { chemical: Chemical; onSaved?:
           <input type="text" inputMode="numeric" value={clearing} onChange={(e) => setClearing(e.target.value)} />
         </label>
       )}
+      {chemical.role === 'fixer' && <ClearingHelp chemical={chemical} />}
       {error && <p className="notice danger" role="alert">{error}</p>}
       <button type="submit" className="btn" disabled={busy}>Enregistrer le bidon</button>
     </form>

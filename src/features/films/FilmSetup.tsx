@@ -2,11 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Segmented } from '../../components/Segmented';
 import { SourceLine } from '../../components/SourceLine';
-import { compatibleRecipes, REFERENCE_TEMP_C } from '../../domain/recipes';
+import { compatibleRecipes } from '../../domain/recipes';
 import { findConfiguration } from '../../domain/tank';
 import { formatDuration } from '../../domain/time';
 import type { FilmFormat } from '../../domain/types';
 import { db } from '../../infrastructure/db';
+import { SEED_IDS } from '../../seed/catalog';
+import { formatDilution, formatTemp } from '../../domain/dilution';
 
 export function FilmSetup() {
   const { filmId = '' } = useParams();
@@ -32,13 +34,14 @@ export function FilmSetup() {
   const set = (key: string, value: string) =>
     setParams((prev) => { prev.set(key, value); return prev; }, { replace: true });
 
-  const found = compatibleRecipes(recipes, { filmId, format, ei, tempC: REFERENCE_TEMP_C });
+  const found = compatibleRecipes(recipes, { filmId, format, ei });
 
   return (
     <>
       <p><Link to="/films">‹ Pellicules</Link></p>
       <h1>{film.brand} {film.name}</h1>
       <p className="muted">ISO nominal {film.nominalIso}. {film.character}</p>
+      {!SEED_IDS.has(film.id) && <p><Link to={`/films/${film.id}/modifier`}>Modifier cette pellicule</Link></p>}
 
       <Segmented<FilmFormat> legend="Format" value={format} onChange={(v) => set('format', v)}
         options={film.formats.map((f) => ({ value: f, label: f }))} />
@@ -53,13 +56,13 @@ export function FilmSetup() {
         <input type="number" inputMode="numeric" min="1" step="1" value={eiText} onChange={(e) => set('ei', e.target.value)} />
       </label>
 
-      <h2>Recettes compatibles à {REFERENCE_TEMP_C} °C</h2>
+      <h2>Recettes compatibles</h2>
       {found.length === 0 && (
         <div className="notice warn" role="status">
           <strong>Recette non disponible</strong>
           <p>
-            Aucune recette enregistrée pour ce format et cet EI. Aucun temps n'est extrapolé. La saisie manuelle
-            documentée sera ajoutée dans un prochain lot.
+            Aucune recette enregistrée pour ce format et cet EI. Aucun temps n'est extrapolé : en ajouter une depuis
+            une notice, une table ou un essai.
           </p>
         </div>
       )}
@@ -71,17 +74,21 @@ export function FilmSetup() {
               <div className="recipe-head">
                 <div>
                   <strong>{dev?.brand} {dev?.name}</strong>
-                  <span className="muted">1+{r.dilutionParts} · {r.tempC} °C · EI {r.ei}</span>
+                  <span className="muted">{formatDilution(r.dilutionParts)} · {formatTemp(r.tempC)} · EI {r.ei}</span>
                 </div>
                 <span className="time">{formatDuration(r.durationSec)}</span>
               </div>
               {dev?.notes && <p className="muted">{dev.notes}</p>}
               <SourceLine recipe={r} format={format} />
               <Link className="btn primary" to={`/recettes/${r.id}?format=${format}&qty=${qty}`}>Simuler le rendu</Link>
+              {!SEED_IDS.has(r.id) && <Link to={`/recettes/${r.id}/modifier`}>Modifier la recette</Link>}
             </li>
           );
         })}
       </ul>
+      <Link className="btn" to={`/films/${film.id}/recettes/nouvelle?format=${format}&ei=${Number.isInteger(ei) ? ei : ''}`}>
+        Ajouter une recette
+      </Link>
     </>
   );
 }

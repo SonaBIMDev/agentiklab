@@ -175,7 +175,7 @@ describe('cycle', () => {
 describe('contrôle des bidons (§8)', () => {
   const ctx = { now: new Date('2026-11-30T12:00:00'), neededMl: 500, films: 1, fixSeconds: 300 };
   const health = async (chemical: string, role: 'stop' | 'fixer', extra = {}) =>
-    batchHealth((await db.batches.get(await jug(chemical, extra)))!, role, ctx);
+    batchHealth((await db.batches.get(await jug(chemical, extra)))!, { id: chemical, role }, ctx);
 
   it('avertit à 7 jours et bloque à 14 jours pour l’arrêt', async () => {
     expect((await health(IDS.adostop, 'stop', { preparedAt: '2026-11-28' })).warnings).toEqual([]);
@@ -191,7 +191,7 @@ describe('contrôle des bidons (§8)', () => {
 
   it('demande un contrôle, puis bloque une clarification trop lente', async () => {
     const id = await jug(IDS.rapidFixer, { freshClearingSec: 40, initialFilmCount: 3 });
-    const read = async () => batchHealth((await db.batches.get(id))!, 'fixer', ctx);
+    const read = async () => batchHealth((await db.batches.get(id))!, { id: IDS.rapidFixer, role: 'fixer' }, ctx);
     expect((await read()).warnings[0]).toContain('Contrôle requis');
     await recordCheck(id, { at: t0.toISOString(), kind: 'clearing', ok: true, clearingSec: 60 }, db);
     expect((await read()).blocking).toEqual([]);

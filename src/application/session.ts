@@ -65,7 +65,7 @@ export async function createSession(input: NewSession, now = new Date(), db: Arg
     const settings = withDefaults(await db.settings.get('app'));
     const steps = buildProcessPlan({
       recipe, chemicals, config, targetSeconds: input.targetSeconds, prewash: input.prewash,
-      wettingSec: settings.wettingSec,
+      wettingSec: settings.wettingSec, filmBrand: film.brand,
     });
 
     for (const step of steps) {
@@ -79,7 +79,10 @@ export async function createSession(input: NewSession, now = new Date(), db: Arg
           ? `Bidon importé à confirmer dans l'écran Chimie : ${step.product}.`
           : `Aucun bidon enregistré pour ${step.product}.`);
       }
-      const health = batchHealth(batch, step.role, { now, neededMl: step.volumeMl!, films: 1, fixSeconds: FIX_SECONDS });
+      const chemical = chemicals.find((c) => c.id === step.chemicalId)!;
+      const health = batchHealth(batch, chemical, {
+        now, neededMl: step.volumeMl!, films: 1, fixSeconds: step.durationSec ?? FIX_SECONDS,
+      });
       if (health.blocking.length) throw new Error(`${step.title} : ${health.blocking.join(' ')}`);
       if (!input.checkedChemicalIds.includes(step.chemicalId!)) throw new Error(`${step.title} : contrôle à confirmer.`);
       await db.batches.update(batch.id, {

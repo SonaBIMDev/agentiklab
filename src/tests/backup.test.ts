@@ -86,7 +86,7 @@ describe('lecture d’une sauvegarde', () => {
     };
     refuse('{', /JSON lisible/);
     refuse({ app: 'autre' }, /pas une sauvegarde/);
-    refuse({ ...good, schemaVersion: 3 }, /plus récente/);
+    refuse({ ...good, schemaVersion: 4 }, /plus récente/);
     refuse({ ...good, data: { ...good.data, sessions: undefined } }, /sessions/);
     refuse({ ...good, data: { ...good.data, sessions: [] } }, /référence introuvable/);
     refuse({ ...good, data: { ...good.data, filmRuns: [...good.data.filmRuns, ...good.data.filmRuns] } }, /double/);
@@ -100,7 +100,7 @@ describe('lecture d’une sauvegarde', () => {
     const file = await exported(a, 'reference');
     expect(file.data.sessions).toEqual([]);
     expect(file.data.batches).toEqual([]);
-    expect(file.data.recipes.length).toBe(4);
+    expect(file.data.recipes.length).toBe(2);
   });
 
   it('date le nom de fichier et garde la date de sauvegarde sur l’appareil', async () => {
@@ -258,12 +258,12 @@ describe('import', () => {
   it('archive sans supprimer ce qui manque au fichier, et reprend les réglages sur demande', async () => {
     await a.settings.update('app', { palette: 'blue' });
     const file = edit(await exported(a, 'reference'), (f) => {
-      f.data.recipes = f.data.recipes.filter((r) => r.developerId === IDS.adonal);
+      f.data.recipes = f.data.recipes.filter((r) => r.id === PAN400);
     });
     const b = await open();
     await applyImport(file, options({ reference: 'replace', history: 'keep' }), b);
-    expect(await b.recipes.count()).toBe(4);
-    expect((await b.recipes.filter((r) => !r.active).count())).toBe(2);
+    expect(await b.recipes.count()).toBe(2);
+    expect((await b.recipes.filter((r) => !r.active).count())).toBe(1);
     expect((await b.settings.get('app'))!.palette).toBeUndefined();
     await applyImport(file, options({ settings: true }), b);
     expect((await b.settings.get('app'))!.palette).toBe('blue');

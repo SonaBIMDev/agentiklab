@@ -10,6 +10,9 @@ export const IDS = {
   tank: uid(401),
 } as const;
 
+/** Exemples livrés jusqu'à la version 0.4.0, retirés : le produit n'est pas à l'atelier. */
+export const RETIRED = { developerId: IDS.ddx, recipeIds: [uid(303), uid(304)] };
+
 export const FOTONAL_NOTE = 'Eau déminéralisée. Vérifier le dosage 1+200 sur le flacon (fiche atelier).';
 export const PAN200_COMMENT_V1 =
   "Choix d'atelier. La table communautaire donne aussi 6 min pour PAN 200 en 120 (non retenu, non moyenné).";
@@ -35,10 +38,6 @@ export const SEED_CHEMICALS: Chemical[] = [
   {
     id: IDS.adonal, role: 'developer', brand: 'ADOX', name: 'Adonal / Rodinal', dilutionParts: 25,
     reuse: 'singleUse', minConcentrateMlPerFilm: 5, source: SOURCES.S4, active: true,
-  },
-  {
-    id: IDS.ddx, role: 'developer', brand: 'ILFORD', name: 'DD-X', dilutionParts: 4,
-    reuse: 'singleUse', notes: 'Exemple de recettes constructeur : produit non détenu actuellement.', active: true,
   },
   { id: IDS.adostop, role: 'stop', brand: 'ADOX', name: 'Adostop Eco', dilutionParts: 19, reuse: 'reusable', source: SOURCES.S5, active: true },
   { id: IDS.rapidFixer, role: 'fixer', brand: 'ILFORD', name: 'Rapid Fixer', dilutionParts: 4, reuse: 'reusable', source: SOURCES.S6, active: true },
@@ -67,16 +66,6 @@ export const SEED_RECIPES: Recipe[] = [
     durationSec: 690, sourceType: 'community', source: SOURCES.S3, testedFormats: ['120'],
     comment: "Choix d'atelier. La table communautaire donne aussi 7 min 30 pour PAN 400 (non retenu, non moyenné).",
   },
-  {
-    ...common, id: uid(303), filmId: IDS.pan200, ei: 200, developerId: IDS.ddx, dilutionParts: 4,
-    durationSec: 540, sourceType: 'manufacturer', source: SOURCES.S1,
-    comment: 'Exemple de recette constructeur.',
-  },
-  {
-    ...common, id: uid(304), filmId: IDS.pan400, ei: 400, developerId: IDS.ddx, dilutionParts: 4,
-    durationSec: 690, sourceType: 'manufacturer', source: SOURCES.S2,
-    comment: 'Exemple de recette constructeur.',
-  },
 ];
 
 export const SEED_EQUIPMENT: EquipmentProfile = {
@@ -88,3 +77,6 @@ export const SEED_EQUIPMENT: EquipmentProfile = {
     { id: '120x1', label: '1 film 120', format: '120', filmCount: 1, minVolumeMl: 500, developerVolumeMl: 500, bathVolumeMl: 500 },
   ],
 };
+
+/** Éléments livrés avec l'application : ils ne se modifient ni ne se suppriment à l'écran. */
+export const SEED_IDS: ReadonlySet<string> = new Set([...SEED_FILMS, ...SEED_CHEMICALS, ...SEED_RECIPES].map((x) => x.id));

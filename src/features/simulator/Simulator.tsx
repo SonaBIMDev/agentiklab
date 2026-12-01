@@ -10,6 +10,7 @@ import { formatDuration, toSeconds } from '../../domain/time';
 import type { ExpectedRender } from '../../domain/types';
 import { useDevelopment } from '../useDevelopment';
 import { Curve } from './Curve';
+import { formatDilution, formatTemp } from '../../domain/dilution';
 
 const EXPLANATION: Record<ExpectedRender, string> = {
   softer: "Révélation raccourcie : densité et contraste tendent à diminuer, surtout dans les hautes lumières.",
@@ -60,7 +61,7 @@ export function Simulator() {
       <h1>Simulateur de révélation</h1>
       <p>
         <strong>{film.brand} {film.name}</strong> · {format} · EI {recipe.ei}<br />
-        {developer.brand} {developer.name} 1+{recipe.dilutionParts} · {recipe.tempC} °C · référence {formatDuration(base)}
+        {developer.brand} {developer.name} {formatDilution(recipe.dilutionParts)} · {formatTemp(recipe.tempC)} · référence {formatDuration(base)}
       </p>
       <p className="muted">{film.character}</p>
       <SourceLine recipe={recipe} format={format} />

@@ -38,9 +38,22 @@ export interface Chemical {
   dilutionParts: number;
   reuse: ReusePolicy;
   minConcentrateMlPerFilm?: number;
+  /** Durée du bain d'arrêt ou de fixation ; absente : durée de la fiche atelier. */
+  bathSeconds?: number;
+  /** Limites d'un bain réutilisable saisies par l'utilisateur ; absentes : celles connues pour le produit. */
+  limits?: BathLimits;
   notes?: string;
   source?: SourceRef;
+  /** Révélateur : proposé dans les listes. Arrêt, fixation, mouillant : produit utilisé pour les développements. */
   active: boolean;
+}
+
+/** Une limite absente n'est pas contrôlée : l'application le signale, sans en inventer. */
+export interface BathLimits {
+  warnDays?: number;
+  replaceDays?: number;
+  /** Fixateur : films 135-36 (ou 120) par litre de bain. */
+  filmsPerLitre?: number;
 }
 
 export interface AgitationRule {
@@ -268,6 +281,22 @@ export interface DevelopmentEvaluation {
   observations?: string;
   evaluatedAt: string;
   updatedAt: string;
+}
+
+export type FeedbackKind = 'problem' | 'idea';
+
+/** Problème ou idée signalé depuis l'application. Reste sur l'appareil, envoyé à Netlify quand c'est possible. */
+export interface Feedback {
+  id: Id;
+  createdAt: string;
+  kind: FeedbackKind;
+  /** Écran ouvert au moment de l'appui sur l'ampoule. */
+  screen: string;
+  path: string;
+  message: string;
+  appVersion: string;
+  device: string;
+  sentAt?: string;
 }
 
 export interface ArchiveNamespace {

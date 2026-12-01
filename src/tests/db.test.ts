@@ -11,7 +11,7 @@ describe('base locale', () => {
     await seedDatabase(db);
     await seedDatabase(db);
     expect(await db.films.count()).toBe(2);
-    expect(await db.recipes.count()).toBe(4);
+    expect(await db.recipes.count()).toBe(2);
     expect(await db.archiveNamespaces.count()).toBe(1);
   });
 

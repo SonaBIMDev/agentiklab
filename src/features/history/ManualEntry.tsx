@@ -55,7 +55,7 @@ function Form({ films, chemicals, batches, existing }: {
   const manual = existing?.session.manual;
   const catalog = films.filter((f) => f.active || f.id === old?.filmSnapshot.id)
     .sort((a, b) => a.brand.localeCompare(b.brand) || a.nominalIso - b.nominalIso);
-  const developers = chemicals.filter((c) => c.role === 'developer');
+  const developers = chemicals.filter((c) => c.role === 'developer' && (c.active || c.id === manual?.developerId));
 
   const [filmId, setFilmId] = useState(() => {
     if (!old) return catalog[0]?.id ?? OTHER;
@@ -72,7 +72,7 @@ function Form({ films, chemicals, batches, existing }: {
   );
   const [developer, setDeveloper] = useState(manual?.developerId ?? (manual?.developerName ? OTHER : ''));
   const [developerName, setDeveloperName] = useState(manual?.developerName ?? '');
-  const [dilution, setDilution] = useState(manual?.dilutionParts ? String(manual.dilutionParts) : '');
+  const [dilution, setDilution] = useState(manual?.dilutionParts === undefined ? '' : String(manual.dilutionParts));
   const seconds = existing?.develop?.actualDurationSec;
   const [min, setMin] = useState(seconds ? String(Math.floor(seconds / 60)) : '');
   const [sec, setSec] = useState(seconds ? String(seconds % 60) : '');

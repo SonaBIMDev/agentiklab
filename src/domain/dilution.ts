@@ -20,3 +20,7 @@ export function hasEnoughConcentrate(dose: Dose, filmCount: number, minMlPerFilm
 export function formatMl(ml: number): string {
   return `${ml.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ml`;
 }
+
+export const formatDilution = (parts: number) => `1+${parts.toLocaleString('fr-FR')}`;
+
+export const formatTemp = (celsius: number) => `${celsius.toLocaleString('fr-FR')} °C`;

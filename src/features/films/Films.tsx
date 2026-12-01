@@ -19,6 +19,7 @@ export function Films() {
   return (
     <>
       <h1>Choisir une pellicule</h1>
+      <Link to="/films/nouvelle" className="btn">Ajouter une pellicule</Link>
       <label className="field">
         <span>Rechercher</span>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Marque, modèle, ISO" />
@@ -34,7 +35,7 @@ export function Films() {
             <Link to={`/films/${f.id}`}>
               <strong>{f.brand} {f.name}</strong>
               <span className="muted">ISO {f.nominalIso} · {f.formats.join(' / ')}</span>
-              <span>{f.character}</span>
+              {f.character && <span>{f.character}</span>}
             </Link>
             <button className="star" aria-pressed={f.favorite} aria-label={`Favori : ${f.brand} ${f.name}`}
               onClick={() => void db.films.update(f.id, { favorite: !f.favorite })}>

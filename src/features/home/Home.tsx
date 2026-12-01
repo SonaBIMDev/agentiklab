@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router';
+import { bathChemical } from '../../domain/chemicals';
 import { ROLE_LABEL } from '../../domain/labels';
 import { JUG_NUMBER } from '../../domain/process';
 import { db } from '../../infrastructure/db';
@@ -14,11 +15,10 @@ export function Home() {
   const pending = settings === undefined ? 0
     : (rows ?? []).filter(({ session }) => !lastBackupAt || session.createdAt > lastBackupAt).length;
   const jugs = useLiveQuery(async () => {
-    const chemicals = await db.chemicals.filter((c) => c.reuse === 'reusable' && c.active).toArray();
+    const all = await db.chemicals.toArray();
+    const chemicals = (['stop', 'fixer'] as const).flatMap((role) => bathChemical(all, role) ?? []);
     const batches = await db.batches.where('status').anyOf('active', 'checkRequired').toArray();
-    return chemicals
-      .sort((a, b) => JUG_NUMBER[a.role]! - JUG_NUMBER[b.role]!)
-      .map((chemical) => {
+    return chemicals.map((chemical) => {
         const mine = batches.filter((b) => b.chemicalId === chemical.id);
         return { chemical, batch: mine.find((b) => b.status === 'active') ?? mine[0] };
       });

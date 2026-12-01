@@ -6,6 +6,7 @@ import type {
 } from '../domain/types';
 import { db as defaultDb, type ArgentikDb } from '../infrastructure/db';
 import { runId, type FilmInfo } from './session';
+import { formatDilution } from '../domain/dilution';
 
 export interface ManualFilmInput {
   /** Pellicule du catalogue ; vide pour une autre pellicule. */
@@ -46,7 +47,9 @@ export async function saveManualFilm(
   if (durationSec !== undefined && !(Number.isInteger(durationSec) && durationSec > 0)) throw new Error('Durée incorrecte.');
   if (tempC !== undefined && !(tempC > 0 && tempC < 60)) throw new Error('Température incorrecte.');
   const developer = trimmed(input.developer ?? {}) as ManualDevelopment;
-  if (developer.dilutionParts !== undefined && !positive(developer.dilutionParts)) throw new Error('Dilution incorrecte.');
+  if (developer.dilutionParts !== undefined && !(Number.isFinite(developer.dilutionParts) && developer.dilutionParts >= 0)) {
+    throw new Error('Dilution incorrecte.');
+  }
   if (developer.dilutionParts !== undefined && !developer.developerId && !developer.developerName) {
     throw new Error('Indiquer le révélateur, ou laisser la dilution vide.');
   }
@@ -63,7 +66,7 @@ export async function saveManualFilm(
     const chemical = developer.developerId ? await db.chemicals.get(developer.developerId) : undefined;
     if (developer.developerId && chemical?.role !== 'developer') throw new Error('Révélateur introuvable.');
     const name = chemical ? `${chemical.brand} ${chemical.name}` : developer.developerName;
-    const product = name && (developer.dilutionParts ? `${name} 1+${developer.dilutionParts}` : name);
+    const product = name && (developer.dilutionParts === undefined ? name : `${name} ${formatDilution(developer.dilutionParts)}`);
 
     const sessionId = previous?.id ?? crypto.randomUUID();
     const sameDay = previous?.developedAt && localDate(new Date(previous.developedAt)) === input.developedOn;

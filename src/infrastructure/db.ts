@@ -1,11 +1,13 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type {
   ArchiveNamespace, Chemical, ChemicalBatch, ChemicalUsage, DevelopmentEvaluation, DevelopmentSession,
-  EquipmentProfile, Film, FilmRun, Recipe, Settings, StepRun,
+  EquipmentProfile, Feedback, Film, FilmRun, Recipe, Settings, StepRun,
 } from '../domain/types';
 import { randomSegment } from '../domain/archive';
+import { retiredInUse } from '../domain/retired';
 import {
-  ATELIER_TESTS, FOTONAL_NOTE, IDS, PAN200_COMMENT, PAN200_COMMENT_V1, SEED_CHEMICALS, SEED_EQUIPMENT, SEED_FILMS, SEED_RECIPES,
+  ATELIER_TESTS, FOTONAL_NOTE, IDS, PAN200_COMMENT, PAN200_COMMENT_V1, RETIRED, SEED_CHEMICALS, SEED_EQUIPMENT,
+  SEED_FILMS, SEED_RECIPES,
 } from '../seed/catalog';
 
 export class ArgentikDb extends Dexie {
@@ -21,6 +23,7 @@ export class ArgentikDb extends Dexie {
   evaluations!: EntityTable<DevelopmentEvaluation, 'id'>;
   archiveNamespaces!: EntityTable<ArchiveNamespace, 'id'>;
   settings!: EntityTable<Settings, 'id'>;
+  feedback!: EntityTable<Feedback, 'id'>;
 
   constructor(name = 'argentiklab') {
     super(name);
@@ -55,6 +58,8 @@ export class ArgentikDb extends Dexie {
         if (tested) r.testedFormats ??= tested;
       });
     });
+    // Version 4 : signalements (problèmes et idées).
+    this.version(4).stores({ feedback: 'id, createdAt' });
   }
 }
 
@@ -64,7 +69,8 @@ export const db = new ArgentikDb();
 export async function seedDatabase(target: ArgentikDb = db): Promise<void> {
   await target.transaction(
     'rw',
-    [target.films, target.chemicals, target.recipes, target.equipment, target.settings, target.archiveNamespaces],
+    [target.films, target.chemicals, target.recipes, target.equipment, target.settings, target.archiveNamespaces,
+      target.sessions, target.batches],
     async () => {
       const addMissing = async <T extends { id: string }>(
         table: { bulkGet(keys: string[]): PromiseLike<(T | undefined)[]>; bulkAdd(items: T[]): PromiseLike<unknown> },
@@ -82,10 +88,29 @@ export async function seedDatabase(target: ArgentikDb = db): Promise<void> {
       if ((await target.equipment.get(SEED_EQUIPMENT.id))?.capacityMl === null) {
         await target.equipment.put(SEED_EQUIPMENT);
       }
+      await retireExamples(target);
       if (!(await target.settings.get('app'))) await target.settings.add({ id: 'app', theme: 'system' });
       if (!(await target.archiveNamespaces.get('default'))) {
         await target.archiveNamespaces.add({ id: 'default', prefix: 'AL', segment: randomSegment(), counter: 0 });
       }
     },
   );
+}
+
+/** Retire les exemples abandonnés des bases existantes ; s'ils ont servi, ils sont masqués. */
+async function retireExamples(target: ArgentikDb): Promise<void> {
+  const developer = await target.chemicals.get(RETIRED.developerId);
+  if (!developer) return;
+  const used = retiredInUse({
+    sessions: await target.sessions.toArray(),
+    batches: await target.batches.toArray(),
+    recipes: await target.recipes.toArray(),
+  });
+  if (!used) {
+    await target.recipes.bulkDelete(RETIRED.recipeIds);
+    await target.chemicals.delete(developer.id);
+    return;
+  }
+  await target.chemicals.update(developer.id, { active: false });
+  await target.recipes.where('id').anyOf(RETIRED.recipeIds).modify({ active: false });
 }
