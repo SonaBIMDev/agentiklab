@@ -46,7 +46,7 @@ describe('apparence', () => {
   it('propose au moins les palettes du cahier des charges et borne la taille', () => {
     expect(PALETTES.map((p) => p.id)).toEqual(expect.arrayContaining(['amber', 'blue', 'sage', 'mono']));
     expect(paletteCss()).toContain(":root[data-theme='dark'][data-palette='blue']");
-    expect([clampFontScale(0.2), clampFontScale(3), clampFontScale(Number.NaN)]).toEqual([0.85, 1.5, 1]);
+    expect([clampFontScale(0.2), clampFontScale(3), clampFontScale(Number.NaN)]).toEqual([0.7, 1.5, 1]);
   });
 });
 

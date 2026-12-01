@@ -4,10 +4,12 @@ import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { installAppearance } from './infrastructure/appearance';
 import { seedDatabase } from './infrastructure/db';
+import { preventPinchZoom } from './infrastructure/noZoom';
 import './styles/app.css';
 import './styles/print.css';
 
 installAppearance();
+preventPinchZoom();
 const root = createRoot(document.getElementById('root')!);
 
 seedDatabase()

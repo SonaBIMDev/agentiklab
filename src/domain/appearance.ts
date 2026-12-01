@@ -68,7 +68,7 @@ export function paletteCss(palettes: readonly Palette[] = PALETTES): string {
     .join('\n');
 }
 
-export const FONT_SCALE = { min: 0.85, max: 1.5, step: 0.05 } as const;
+export const FONT_SCALE = { min: 0.7, max: 1.5, step: 0.05 } as const;
 
 export const clampFontScale = (value: number): number =>
   Number.isFinite(value) ? Math.min(FONT_SCALE.max, Math.max(FONT_SCALE.min, value)) : 1;

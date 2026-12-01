@@ -128,6 +128,9 @@ caractères hors alphabet latin (emoji…) apparaissent « ? » dans le PDF.
 
 ## Limites connues
 
+- Zoom désactivé sur écran tactile (pincement, double appui) : agrandir le texte par Paramètres › Taille du texte.
+  Sur ordinateur, le zoom du navigateur reste actif. Blocage non testé sur un iPhone ou un iPad réel.
+
 - Aucune alerte n'est garantie écran verrouillé ou application en arrière-plan : garder un chronomètre de secours.
 - Après un rechargement, le son revient au premier appui sur l'écran.
 - La page ne peut pas vérifier qu'un fichier téléchargé a bien été enregistré : le contrôler.

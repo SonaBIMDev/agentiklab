@@ -4,6 +4,7 @@ import type {
   ArchiveNamespace, Chemical, ChemicalBatch, ChemicalUsage, DevelopmentEvaluation, DevelopmentSession,
   EquipmentProfile, Film, FilmRun, Recipe, Settings, StepRun,
 } from './types';
+import { FONT_SCALE } from './appearance';
 
 export const BACKUP_APP = 'argentiklab';
 /**
@@ -180,7 +181,7 @@ const settings: z.ZodType<Settings> = z.object({
   keepAwake: z.boolean().optional(), wettingSec: z.number().int().positive().max(600).optional(),
   prewashDefault: z.boolean().optional(),
   palette: z.enum(['amber', 'blue', 'sage', 'teal', 'plum', 'mono']).optional(),
-  fontScale: z.number().min(0.85).max(1.5).optional(), fontFamily: z.enum(['system', 'sans', 'serif', 'mono']).optional(),
+  fontScale: z.number().min(FONT_SCALE.min).max(FONT_SCALE.max).optional(), fontFamily: z.enum(['system', 'sans', 'serif', 'mono']).optional(),
   labelWidthMm: z.number().min(40).max(200).optional(), labelHeightMm: z.number().min(30).max(287).optional(),
 });
 
